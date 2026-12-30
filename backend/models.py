@@ -36,6 +36,20 @@ def _validate_anonymised_site_id(value: str) -> str:
     return cleaned
 
 
+def _validate_log_site_id(value: str) -> str:
+    cleaned = value.strip()
+    if len(cleaned) < 1 or len(cleaned) > 80:
+        raise ValueError("site_id must be between 1 and 80 characters.")
+    if any(ord(ch) < 32 for ch in cleaned):
+        raise ValueError("site_id must not contain control characters.")
+    if "@" in cleaned:
+        raise ValueError("Use a location label only (no email addresses).")
+    compact_digits = re.sub(r"[\s\-()+]", "", cleaned)
+    if _PHONE_PATTERN.search(compact_digits):
+        raise ValueError("Use a location label only (no phone numbers).")
+    return cleaned
+
+
 # ---------------------------------------------------------------------------
 # Water Quality Analysis (BIS IS 10500:2012)
 # ---------------------------------------------------------------------------
@@ -269,8 +283,8 @@ class HardwareStatusResponse(BaseModel):
 
 
 class FieldLogCreate(BaseModel):
-    site_id: str = Field(..., min_length=2, max_length=64)
-    source_type: str = Field(..., min_length=2, max_length=120)
+    site_id: str = Field(..., min_length=1, max_length=80)
+    source_type: str = Field(..., min_length=1, max_length=60)
     raw_tds: float = Field(..., ge=0.0, le=10000.0)
     post_tds: Optional[float] = Field(None, ge=0.0, le=10000.0)
     raw_ph: float = Field(..., ge=0.0, le=14.0)
@@ -282,17 +296,29 @@ class FieldLogCreate(BaseModel):
     data_source: DataSource = "MEASURED_FIELD"
     timestamp: Optional[str] = None
 
+    @field_validator("site_id", mode="before")
+    @classmethod
+    def strip_site_id_before(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
     @field_validator("site_id")
     @classmethod
     def check_site_id(cls, v: str) -> str:
-        return _validate_anonymised_site_id(v)
+        return _validate_log_site_id(v)
+
+    @field_validator("source_type", mode="before")
+    @classmethod
+    def strip_source_type_before(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
 
     @field_validator("source_type")
     @classmethod
     def check_source_type(cls, v: str) -> str:
         cleaned = v.strip()
-        if len(cleaned) < 2:
-            raise ValueError("source_type must be at least 2 non-whitespace characters.")
+        if len(cleaned) < 1 or len(cleaned) > 60:
+            raise ValueError("source_type must be between 1 and 60 non-whitespace characters.")
+        if any(ord(ch) < 32 for ch in cleaned):
+            raise ValueError("source_type must not contain control characters.")
         return cleaned
 
     @field_validator("notes")

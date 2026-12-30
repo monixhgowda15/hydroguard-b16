@@ -515,17 +515,28 @@ def test_api_endpoints_and_data_source_compliance(
     assert created["data_source"] == "MEASURED_FIELD"
     log_id = created["id"]
 
-    # Reject non-anonymised site_id (privacy enforcement)
-    bad_site = client.post(
+    # Reject email / phone / blank whitespace in log site_id (privacy + non-empty guard)
+    bad_site_email = client.post(
         "/api/logs",
         json={
-            "site_id": "Real Private PG Name",
+            "site_id": "resident@example.com",
             "source_type": "Tap",
             "raw_tds": 200,
             "raw_ph": 7.2,
         },
     )
-    assert bad_site.status_code == 422
+    assert bad_site_email.status_code == 422
+
+    bad_site_blank = client.post(
+        "/api/logs",
+        json={
+            "site_id": "   ",
+            "source_type": "Tap",
+            "raw_tds": 200,
+            "raw_ph": 7.2,
+        },
+    )
+    assert bad_site_blank.status_code == 422
 
     # Filtered list returns strictly MEASURED_FIELD
     meas_resp = client.get("/api/logs", params={"data_source": "MEASURED_FIELD"})
@@ -980,6 +991,64 @@ def test_cloud_hosted_flag_disables_usb_gracefully(
 
     # Reset singleton cleanly
     client.post("/api/hardware/config", json={"mode": "SIMULATION"})
+
+
+def test_public_custom_site_and_source_type_logging(client: TestClient):
+    """Public users can log arbitrary custom site/source strings without mutating sites."""
+    sites_before = [s["site_id"] for s in client.get("/api/sites").json()["sites"]]
+    assert len(sites_before) == 3
+
+    # Trimmed custom site + custom source succeeds without Admin token
+    resp = client.post(
+        "/api/logs",
+        json={
+            "site_id": "  Custom Home Tap - Indiranagar  ",
+            "source_type": "  Apartment Sump  ",
+            "raw_tds": 612.5,
+            "post_tds": 148.0,
+            "raw_ph": 7.45,
+            "post_ph": 7.22,
+            "turbidity": 1.1,
+            "hardness": 265.0,
+            "chlorine": 0.15,
+            "notes": "Public visitor test",
+            "data_source": "MEASURED_FIELD",
+        },
+    )
+    assert resp.status_code == 201
+    created = resp.json()
+    assert created["site_id"] == "Custom Home Tap - Indiranagar"
+    assert created["source_type"] == "Apartment Sump"
+    assert created["data_source"] == "MEASURED_FIELD"
+
+    # GET /api/logs returns the saved custom log (both unfiltered & site-filtered)
+    all_logs = client.get("/api/logs").json()["logs"]
+    assert any(
+        r["id"] == created["id"]
+        and r["site_id"] == "Custom Home Tap - Indiranagar"
+        and r["source_type"] == "Apartment Sump"
+        for r in all_logs
+    )
+    filtered = client.get(
+        "/api/logs", params={"site_id": "Custom Home Tap - Indiranagar"}
+    ).json()["logs"]
+    assert len(filtered) == 1
+    assert filtered[0]["source_type"] == "Apartment Sump"
+
+    # Official PG dispenser sites remain strictly unchanged
+    sites_after = [s["site_id"] for s in client.get("/api/sites").json()["sites"]]
+    assert sites_after == sites_before
+
+    # Validation edge cases: empty/whitespace, phone number, email, over-max length
+    for bad_payload in (
+        {"site_id": "   ", "source_type": "Well Water", "raw_tds": 200, "raw_ph": 7.2},
+        {"site_id": "Hostel Block B", "source_type": "   ", "raw_tds": 200, "raw_ph": 7.2},
+        {"site_id": "PG 9876543210", "source_type": "Borewell", "raw_tds": 200, "raw_ph": 7.2},
+        {"site_id": "user@mail.com", "source_type": "Borewell", "raw_tds": 200, "raw_ph": 7.2},
+        {"site_id": "x" * 81, "source_type": "Borewell", "raw_tds": 200, "raw_ph": 7.2},
+        {"site_id": "Hostel Block B", "source_type": "y" * 61, "raw_tds": 200, "raw_ph": 7.2},
+    ):
+        assert client.post("/api/logs", json=bad_payload).status_code == 422
 
 
 def test_arduino_reference_sketch_contract():

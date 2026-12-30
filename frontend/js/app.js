@@ -546,29 +546,24 @@ document.addEventListener("DOMContentLoaded", () => {
     if (show && enteredBannerText) {
       const s = state.activeSample;
       const label = state.loadedDispenser || s.site_id || "Custom Sample";
+      const srcSuffix = s.source_type && s.source_type !== label ? ` (${s.source_type})` : "";
       enteredBannerText.textContent =
-        `${label} · TDS ${Number(s.tds).toFixed(1)} mg/L · pH ${Number(s.ph).toFixed(2)} · ${s.data_source}`;
+        `${label}${srcSuffix} · TDS ${Number(s.tds).toFixed(1)} mg/L · pH ${Number(s.ph).toFixed(2)} · ${s.data_source}`;
     }
   }
 
   function syncEntrySiteOptions(sites) {
     sitesListCache = Array.isArray(sites) ? sites : [];
-    if (!entrySite) return;
-    const prev = entrySite.value;
-    entrySite.textContent = "";
-    sitesListCache.forEach((s) => {
-      const opt = document.createElement("option");
-      opt.value = s.site_id;
-      opt.textContent = s.site_id;
-      entrySite.appendChild(opt);
-    });
-    const customOpt = document.createElement("option");
-    customOpt.value = "Custom Sample";
-    customOpt.textContent = "Custom Sample (Preview Only)";
-    entrySite.appendChild(customOpt);
-    if (prev && (prev === "Custom Sample" || sitesListCache.some((s) => s.site_id === prev))) {
-      entrySite.value = prev;
-    } else if (sitesListCache.length > 0) {
+    const dl = document.getElementById("hydroguard-site-options");
+    if (dl) {
+      dl.textContent = "";
+      sitesListCache.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.site_id;
+        dl.appendChild(opt);
+      });
+    }
+    if (entrySite && !entrySite.value.trim() && sitesListCache.length > 0) {
       entrySite.value = sitesListCache[0].site_id;
     }
     updateEntrySiteHint();
@@ -576,12 +571,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateEntrySiteHint() {
     if (!entrySiteHint || !entrySite) return;
-    if (entrySite.value === "Custom Sample") {
+    const typed = entrySite.value.trim();
+    const isOfficial = sitesListCache.some((s) => s.site_id === typed);
+    if (!typed || isOfficial) {
       entrySiteHint.textContent =
-        "Custom Sample previews across all 6 views in this tab without modifying SQLite PG logs. Pick a registered PG/site to save permanently.";
+        "Saved to the Field Test Logbook via POST /api/logs (Public allowed). Custom locations never alter official Admin-managed PG dispenser profiles.";
     } else {
       entrySiteHint.textContent =
-        "Registered PG/campus selections are saved to SQLite via POST /api/logs (Public allowed) and synced across all 6 views.";
+        `"${typed}" will be saved to the Field Test Logbook without adding or editing official PG dispenser profiles.`;
     }
   }
 
@@ -961,8 +958,8 @@ document.addEventListener("DOMContentLoaded", () => {
     state.loadedDispenser = loadedLabel || (lock ? unified.site_id : null);
     persistAndBroadcastState();
 
-    // Update Page 1 pill & Page 2 entered-data banner
-    waterGuideUI.setLoadedDispenser(state.loadedDispenser || "");
+    // Update Page 1 pill & Page 2 entered-data banner (safe textContent only)
+    waterGuideUI.setLoadedDispenser(state.loadedDispenser || "", unified.source_type);
     if (showBanner) syncEnteredBannerUI();
     else if (enteredBanner) enteredBanner.hidden = true;
 
@@ -1298,8 +1295,26 @@ document.addEventListener("DOMContentLoaded", () => {
     btnResetEntered.addEventListener("click", () => clearEnteredLock({ refreshHardware: true }));
   }
 
-  // Quick Water Data Entry modal bindings
-  if (entrySite) entrySite.addEventListener("change", updateEntrySiteHint);
+  // Quick Water Data Entry modal bindings (pick-or-type comboboxes + clear buttons)
+  const btnClearEntrySite = document.getElementById("btn-clear-entry-site");
+  const btnClearEntrySource = document.getElementById("btn-clear-entry-source");
+  if (btnClearEntrySite && entrySite) {
+    btnClearEntrySite.addEventListener("click", () => {
+      entrySite.value = "";
+      updateEntrySiteHint();
+      entrySite.focus();
+    });
+  }
+  if (btnClearEntrySource && entrySourceType) {
+    btnClearEntrySource.addEventListener("click", () => {
+      entrySourceType.value = "";
+      entrySourceType.focus();
+    });
+  }
+  if (entrySite) {
+    entrySite.addEventListener("input", updateEntrySiteHint);
+    entrySite.addEventListener("change", updateEntrySiteHint);
+  }
   if (btnCloseEntryModal) btnCloseEntryModal.addEventListener("click", closeEntryModal);
   if (btnCancelEntryModal) btnCancelEntryModal.addEventListener("click", closeEntryModal);
   if (entryModal) {
@@ -1311,6 +1326,31 @@ document.addEventListener("DOMContentLoaded", () => {
     entryForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       showEntryError("");
+
+      const siteId = (entrySite?.value || "").trim();
+      const sourceType = (entrySourceType?.value || "").trim();
+      if (!siteId) {
+        showEntryError("Please select an existing site or type a custom location.");
+        if (entrySite) entrySite.focus();
+        return;
+      }
+      if (siteId.length > 80) {
+        showEntryError("Site / Location must be 80 characters or fewer.");
+        return;
+      }
+      if (siteId.includes("@") || /\d{10,}/.test(siteId.replace(/[\s\-()+]/g, ""))) {
+        showEntryError("Use a location label only (no email addresses or phone numbers).");
+        return;
+      }
+      if (!sourceType) {
+        showEntryError("Please select a water source or type your own.");
+        if (entrySourceType) entrySourceType.focus();
+        return;
+      }
+      if (sourceType.length > 60) {
+        showEntryError("Water Source Type must be 60 characters or fewer.");
+        return;
+      }
 
       const parseNum = (el) => {
         const raw = (el?.value ?? "").trim();
@@ -1354,29 +1394,25 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const siteId = entrySite?.value || "Custom Sample";
-      const sourceType = entrySourceType?.value || "Borewell";
       const dataSource = entryDataSource?.value || "MEASURED_FIELD";
       const notes = (entryNotes?.value || "").trim();
 
       if (btnSubmitEntry) btnSubmitEntry.disabled = true;
       try {
-        if (siteId !== "Custom Sample") {
-          await api.createLog({
-            site_id: siteId,
-            source_type: sourceType,
-            raw_tds: rawTds,
-            post_tds: postTds,
-            raw_ph: ph,
-            post_ph: ph,
-            turbidity: turb,
-            hardness: hard,
-            chlorine: chl,
-            notes,
-            data_source: dataSource,
-          });
-          await portalUI.refresh(siteId);
-        }
+        await api.createLog({
+          site_id: siteId,
+          source_type: sourceType,
+          raw_tds: rawTds,
+          post_tds: postTds,
+          raw_ph: ph,
+          post_ph: ph,
+          turbidity: turb,
+          hardness: hard,
+          chlorine: chl,
+          notes,
+          data_source: dataSource,
+        });
+        await portalUI.refresh(siteId);
 
         if (entryNotes) entryNotes.value = "";
         closeEntryModal();
@@ -1400,9 +1436,7 @@ document.addEventListener("DOMContentLoaded", () => {
             loadedLabel: siteId,
             syncHardware: true,
             redirectToOverview: true,
-            toastMsg: siteId === "Custom Sample"
-              ? "Custom sample loaded — displaying results across all views"
-              : "Water data logged — displaying results across all views",
+            toastMsg: "Water data logged — displaying results across all views",
           }
         );
       } catch (err) {

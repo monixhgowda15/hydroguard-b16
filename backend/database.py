@@ -426,15 +426,12 @@ def list_field_logs(
 def create_field_log(
     payload: dict[str, Any], db_path: Optional[Path | str] = None
 ) -> dict[str, Any]:
+    """Insert a water reading log (supports both official PG sites and custom typed locations).
+
+    Never creates or modifies rows in ``maintenance_sites`` (Admin-only).
+    """
     ts = payload.get("timestamp") or datetime.now(timezone.utc).isoformat()
     with _connect(db_path) as conn:
-        site_exists = conn.execute(
-            "SELECT 1 FROM maintenance_sites WHERE site_id = ?", (payload["site_id"],)
-        ).fetchone()
-        if site_exists is None:
-            raise UnknownSiteError(
-                f"site_id {payload['site_id']!r} is not registered. Add the anonymised PG/site first."
-            )
         cursor = conn.execute(
             """
             INSERT INTO field_logs (

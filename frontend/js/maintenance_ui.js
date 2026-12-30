@@ -317,6 +317,26 @@ function csvEscape(val) {
   return s;
 }
 
+function syncSiteDatalist(sites) {
+  const dl = document.getElementById("hydroguard-site-options");
+  if (!dl) return;
+  dl.textContent = "";
+  (sites || []).forEach((s) => {
+    const opt = document.createElement("option");
+    opt.value = s.site_id;
+    dl.appendChild(opt);
+  });
+}
+
+function bindClearButton(btnId, inputEl) {
+  const btn = document.getElementById(btnId);
+  if (!btn || !inputEl) return;
+  btn.addEventListener("click", () => {
+    inputEl.value = "";
+    inputEl.focus();
+  });
+}
+
 function syncSelectOptions(selectEl, sites, { placeholder = "", preserveValue = true } = {}) {
   if (!selectEl) return "";
   const prev = preserveValue ? selectEl.value : "";
@@ -401,6 +421,11 @@ export function initMaintenanceUI({ toast }) {
       setSliderValueSafe(daysCarb, daysSinceIso(matched.last_carbon_date));
       setSliderValueSafe(daysRo, daysSinceIso(matched.last_ro_date));
       setSliderValueSafe(daysTank, daysSinceIso(matched.last_tank_clean_date));
+    } else {
+      // Custom/unregistered location: fall back gracefully to default occupancy (40 residents).
+      if (siteSelect) siteSelect.value = "";
+      if (residents) residents.value = "40";
+      if (lppd) lppd.value = "3.5";
     }
     if (inputTds && Number.isFinite(rawTds)) {
       inputTds.value = String(Math.max(0, Math.min(10000, Math.round(rawTds * 10) / 10)));
@@ -563,7 +588,9 @@ export function initMaintenanceUI({ toast }) {
 
 export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
   const form = document.getElementById("log-form");
-  const logSiteSelect = document.getElementById("log-site");
+  const logSiteInput = document.getElementById("log-site");
+  const logSourceTypeInput = document.getElementById("log-source-type");
+  const filterSiteSelect = document.getElementById("filter-log-site");
   const filterSelect = document.getElementById("filter-log-source");
   const tbody = document.getElementById("logs-tbody");
   const btnCsv = document.getElementById("btn-export-csv");
@@ -681,6 +708,43 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
     }
   }
 
+  bindClearButton("btn-clear-log-site", logSiteInput);
+  bindClearButton("btn-clear-log-source", logSourceTypeInput);
+
+  function syncLogSiteFilterOptions() {
+    if (!filterSiteSelect) return;
+    const prev = filterSiteSelect.value;
+    const seen = new Set();
+    const names = [];
+    sitesCache.forEach((s) => {
+      if (s.site_id && !seen.has(s.site_id)) {
+        seen.add(s.site_id);
+        names.push(s.site_id);
+      }
+    });
+    allLogsCache.forEach((row) => {
+      if (row.site_id && !seen.has(row.site_id)) {
+        seen.add(row.site_id);
+        names.push(row.site_id);
+      }
+    });
+
+    filterSiteSelect.textContent = "";
+    const allOpt = document.createElement("option");
+    allOpt.value = "";
+    allOpt.textContent = "All Sites";
+    filterSiteSelect.appendChild(allOpt);
+
+    names.forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      filterSiteSelect.appendChild(opt);
+    });
+
+    if (prev && seen.has(prev)) filterSiteSelect.value = prev;
+  }
+
   function syncSiteSelectors(preferredSiteId = "") {
     const resolvedPref = findMatchingSiteId(preferredSiteId, sitesCache);
     if (resolvedPref) {
@@ -693,7 +757,8 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
     syncSelectOptions(qrSiteSelect, sitesCache, { preserveValue: false });
     if (qrSiteSelect && selectedSiteId) qrSiteSelect.value = selectedSiteId;
 
-    syncSelectOptions(logSiteSelect, sitesCache, { preserveValue: true });
+    syncSiteDatalist(sitesCache);
+    syncLogSiteFilterOptions();
     renderSitePills();
 
     if (onSitesChanged) onSitesChanged(sitesCache);
@@ -887,10 +952,13 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
 
   async function refresh(preferredSiteId = "") {
     const filterSource = filterSelect ? filterSelect.value : "";
+    const filterSite = filterSiteSelect ? filterSiteSelect.value : "";
     try {
       const [allRes, filteredRes, sitesRes] = await Promise.all([
         api.getLogs(),
-        filterSource ? api.getLogs({ dataSource: filterSource }) : Promise.resolve(null),
+        (filterSource || filterSite)
+          ? api.getLogs({ siteId: filterSite, dataSource: filterSource })
+          : Promise.resolve(null),
         api.getSites(),
       ]);
       allLogsCache = allRes.logs || [];
@@ -1134,6 +1202,31 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
   if (form) {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const siteIdVal = (logSiteInput?.value || "").trim();
+      const sourceTypeVal = (logSourceTypeInput?.value || "").trim();
+      if (!siteIdVal) {
+        toast("Please select or type a Site / Location.", "error");
+        if (logSiteInput) logSiteInput.focus();
+        return;
+      }
+      if (siteIdVal.length > 80) {
+        toast("Site / Location must be 80 characters or fewer.", "error");
+        return;
+      }
+      if (siteIdVal.includes("@") || /\d{10,}/.test(siteIdVal.replace(/[\s\-()+]/g, ""))) {
+        toast("Use a location label only (no email addresses or phone numbers).", "error");
+        return;
+      }
+      if (!sourceTypeVal) {
+        toast("Please select or type a Water Source Type.", "error");
+        if (logSourceTypeInput) logSourceTypeInput.focus();
+        return;
+      }
+      if (sourceTypeVal.length > 60) {
+        toast("Water Source Type must be 60 characters or fewer.", "error");
+        return;
+      }
+
       const rawTdsStr = document.getElementById("log-raw-tds").value.trim();
       const rawPhStr = document.getElementById("log-raw-ph").value.trim();
       const postTdsRaw = document.getElementById("log-post-tds").value.trim();
@@ -1173,9 +1266,9 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
       }
 
       const payload = {
-        site_id: document.getElementById("log-site").value,
+        site_id: siteIdVal,
         data_source: document.getElementById("log-data-source").value,
-        source_type: document.getElementById("log-source-type").value.trim(),
+        source_type: sourceTypeVal,
         raw_tds: rawTds,
         post_tds: postTds,
         raw_ph: rawPh,
@@ -1213,6 +1306,7 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
     });
   }
 
+  if (filterSiteSelect) filterSiteSelect.addEventListener("change", () => refresh());
   if (filterSelect) filterSelect.addEventListener("change", () => refresh());
   if (qrSiteSelect) {
     qrSiteSelect.addEventListener("change", () => {

@@ -900,12 +900,14 @@
                 <form id="log-form" class="card-body stack-sm">
                   <div class="form-grid-3">
                     <div class="form-field">
-                      <label for="log-site">Anonymised Site ID</label>
-                      <select id="log-site" class="form-control" required>
-                        <option value="PG-1 (V.V. Puram)">PG-1 (V.V. Puram)</option>
-                        <option value="PG-2 (V.V. Puram)">PG-2 (V.V. Puram)</option>
-                        <option value="Campus Floor 2">Campus Floor 2</option>
-                      </select>
+                      <label for="log-site">Site / Location *</label>
+                      <div class="combobox-wrap">
+                        <input id="log-site" type="text" class="form-control combobox-input" list="hydroguard-site-options" maxlength="80" autocomplete="off" required value="PG-1 (V.V. Puram)" placeholder="e.g., Home Tap - Jayanagar" />
+                        <button type="button" id="btn-clear-log-site" class="combobox-clear" aria-label="Clear site or location" title="Clear">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                      </div>
+                      <span class="hint-text">Select an existing site or type any custom location</span>
                     </div>
                     <div class="form-field">
                       <label for="log-data-source">Data Source Tag</label>
@@ -915,8 +917,14 @@
                       </select>
                     </div>
                     <div class="form-field">
-                      <label for="log-source-type">Sample / Source Type</label>
-                      <input id="log-source-type" type="text" class="form-control" value="Dispenser Tap Reading" required />
+                      <label for="log-source-type">Water Source Type *</label>
+                      <div class="combobox-wrap">
+                        <input id="log-source-type" type="text" class="form-control combobox-input" list="hydroguard-source-options" maxlength="60" autocomplete="off" required value="Borewell" placeholder="e.g., Apartment Sump" />
+                        <button type="button" id="btn-clear-log-source" class="combobox-clear" aria-label="Clear water source type" title="Clear">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                      </div>
+                      <span class="hint-text">Select a source or type your own, e.g., Apartment Sump, Well Water</span>
                     </div>
                   </div>
                   <div class="form-grid-3">
@@ -982,6 +990,9 @@
                     <h2 class="card-title">Logged Readings Comparison Table</h2>
                   </div>
                   <div class="row-gap">
+                    <select id="filter-log-site" class="form-control" style="height: 28px; font-size: 0.74rem; max-width: 196px;" aria-label="Filter logs by site or location">
+                      <option value="">All Sites</option>
+                    </select>
                     <select id="filter-log-source" class="form-control" style="height: 28px; font-size: 0.74rem;" aria-label="Filter logs by data source">
                       <option value="">All Sources (Separated)</option>
                       <option value="MEASURED_FIELD">MEASURED_FIELD Only</option>
@@ -1431,22 +1442,24 @@
 
           <div class="form-grid-3">
             <div class="form-field">
-              <label for="entry-site">Site / Source *</label>
-              <select id="entry-site" class="form-control" required>
-                <option value="PG-1 (V.V. Puram)">PG-1 (V.V. Puram)</option>
-                <option value="PG-2 (V.V. Puram)">PG-2 (V.V. Puram)</option>
-                <option value="Campus Floor 2">Campus Floor 2</option>
-                <option value="Custom Sample">Custom Sample (Preview Only)</option>
-              </select>
+              <label for="entry-site">Site / Location *</label>
+              <div class="combobox-wrap">
+                <input id="entry-site" type="text" class="form-control combobox-input" list="hydroguard-site-options" maxlength="80" autocomplete="off" required value="PG-1 (V.V. Puram)" placeholder="e.g., Home Tap - Jayanagar" />
+                <button type="button" id="btn-clear-entry-site" class="combobox-clear" aria-label="Clear site or location" title="Clear">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              </div>
+              <span class="hint-text">Select an existing site or type any custom location</span>
             </div>
             <div class="form-field">
               <label for="entry-source-type">Water Source Type *</label>
-              <select id="entry-source-type" class="form-control" required>
-                <option value="Cauvery">Cauvery</option>
-                <option value="Borewell">Borewell</option>
-                <option value="Tanker">Tanker</option>
-                <option value="RO Output">RO Output</option>
-              </select>
+              <div class="combobox-wrap">
+                <input id="entry-source-type" type="text" class="form-control combobox-input" list="hydroguard-source-options" maxlength="60" autocomplete="off" required value="Borewell" placeholder="e.g., Apartment Sump" />
+                <button type="button" id="btn-clear-entry-source" class="combobox-clear" aria-label="Clear water source type" title="Clear">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              </div>
+              <span class="hint-text">Select a source or type your own, e.g., Apartment Sump, Well Water</span>
             </div>
             <div class="form-field">
               <label for="entry-data-source">Data Source Tag *</label>
@@ -1457,7 +1470,7 @@
             </div>
           </div>
 
-          <span id="entry-site-hint" class="hint-text">Registered PG/campus selections are saved to SQLite via POST /api/logs. Selecting Custom Sample previews across all 6 views without modifying PG logs.</span>
+          <span id="entry-site-hint" class="hint-text">Saved to the Field Test Logbook via POST /api/logs (Public allowed). Custom locations never alter official Admin-managed PG dispenser profiles.</span>
 
           <div class="form-grid-3">
             <div class="form-field">
@@ -1540,6 +1553,21 @@
       </form>
     </div>
   </div>
+
+  <!-- Shared Datalists for Flexible Pick-or-Type Water Entry Comboboxes -->
+  <datalist id="hydroguard-site-options">
+    <option value="PG-1 (V.V. Puram)"></option>
+    <option value="PG-2 (V.V. Puram)"></option>
+    <option value="Campus Floor 2"></option>
+  </datalist>
+  <datalist id="hydroguard-source-options">
+    <option value="Cauvery"></option>
+    <option value="Borewell"></option>
+    <option value="Tanker"></option>
+    <option value="RO Output"></option>
+    <option value="Mixed"></option>
+    <option value="20L Water Can"></option>
+  </datalist>
 
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>

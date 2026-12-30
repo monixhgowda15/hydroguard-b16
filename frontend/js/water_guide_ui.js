@@ -729,15 +729,17 @@ export function initWaterGuideUI({ onTestInSimulator, onOpenEntryModal } = {}) {
     });
   }
 
-  function setLoadedDispenser(label) {
+  function setLoadedDispenser(label, sourceType = "") {
     if (!dispenserPill) return;
-    const clean = (label || "").trim();
-    if (!clean) {
+    const cleanLabel = (label || "").trim();
+    const cleanSource = (sourceType || "").trim();
+    if (!cleanLabel) {
       dispenserPill.hidden = true;
       dispenserPill.textContent = "";
       return;
     }
-    dispenserPill.textContent = `Loaded Dispenser: ${clean}`;
+    const suffix = cleanSource && cleanSource !== cleanLabel ? ` · ${cleanSource}` : "";
+    dispenserPill.textContent = `Loaded Sample: ${cleanLabel}${suffix}`;
     dispenserPill.hidden = false;
   }
 

@@ -2173,3 +2173,51 @@ textarea.form-control {
 .btn-enter-data {
   box-shadow: var(--shadow-xs);
 }
+
+/* Pick-or-Type Editable Combobox with One-Tap Clear Button */
+.combobox-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.combobox-input {
+  width: 100%;
+  padding-right: 32px;
+}
+
+.combobox-clear {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.combobox-clear:hover {
+  background: var(--color-canvas-subtle);
+  color: var(--color-navy);
+}
+
+.combobox-clear:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.combobox-clear svg {
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
+}
