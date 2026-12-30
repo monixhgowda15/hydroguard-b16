@@ -52,6 +52,11 @@ button, input, select, textarea {
   display: none !important;
 }
 
+/* Public vs. Admin RBAC Visibility (defense-in-depth alongside FastAPI 401 checks) */
+body:not(.is-admin) .admin-only {
+  display: none !important;
+}
+
 /* App Shell */
 .app-shell {
   display: flex;
@@ -206,6 +211,61 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.auth-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: var(--space-2);
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--color-navy-divider);
+}
+
+.auth-role-badge.is-public {
+  background: rgba(156, 180, 201, 0.14);
+  color: #D2E0EC;
+  border: 1px solid rgba(156, 180, 201, 0.3);
+  font-size: 0.62rem;
+  padding: 2px 6px;
+}
+
+.auth-role-badge.is-admin {
+  background: rgba(15, 118, 110, 0.42);
+  color: #CCFBF1;
+  border: 1px solid #5EEAD4;
+  font-size: 0.62rem;
+  padding: 2px 6px;
+}
+
+.auth-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-navy-divider);
+  background: var(--color-navy-elevated);
+  color: #E6EEF4;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.auth-toggle-btn:hover {
+  border-color: #7AD6E3;
+  color: #FFFFFF;
+}
+
+.auth-toggle-btn svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
 }
 
 .sdg-strip {

@@ -11,11 +11,19 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.auth import (
+    DEFAULT_TOKEN_TTL_SECONDS,
+    create_admin_token,
+    log_auth_startup_notice,
+    require_admin,
+    verify_admin_pin,
+    verify_admin_token,
+)
 from backend.database import (
     SiteConflictError,
     UnknownSiteError,
@@ -30,6 +38,10 @@ from backend.database import (
 )
 from backend.hardware_bridge import hardware_bridge
 from backend.models import (
+    AdminLoginRequest,
+    AdminLoginResponse,
+    AdminLogoutResponse,
+    AdminStatusResponse,
     DataSource,
     FieldLogCreate,
     FieldLogDeleteResponse,
@@ -61,6 +73,7 @@ ARDUINO_SKETCH_PATH = BASE_DIR / "arduino" / "hydroguard_node.ino"
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    log_auth_startup_notice()
     try:
         yield
     finally:
@@ -85,6 +98,38 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# ---------------------------------------------------------------------------
+# Public vs. Admin Role-Based Access Control (RBAC)
+# ---------------------------------------------------------------------------
+
+
+@app.post("/api/admin/login", response_model=AdminLoginResponse)
+async def api_admin_login(req: AdminLoginRequest) -> AdminLoginResponse:
+    if not verify_admin_pin(req.pin):
+        raise HTTPException(status_code=401, detail="Invalid admin passcode.")
+    token = create_admin_token(DEFAULT_TOKEN_TTL_SECONDS)
+    return AdminLoginResponse(
+        authenticated=True,
+        token=token,
+        role="ADMIN",
+        expires_in_seconds=DEFAULT_TOKEN_TTL_SECONDS,
+    )
+
+
+@app.post("/api/admin/logout", response_model=AdminLogoutResponse)
+async def api_admin_logout() -> AdminLogoutResponse:
+    return AdminLogoutResponse(authenticated=False, role="PUBLIC")
+
+
+@app.get("/api/admin/status", response_model=AdminStatusResponse)
+async def api_admin_status(
+    x_admin_token: Optional[str] = Header(default=None, alias="X-Admin-Token"),
+) -> AdminStatusResponse:
+    if verify_admin_token(x_admin_token):
+        return AdminStatusResponse(is_admin=True, role="ADMIN")
+    return AdminStatusResponse(is_admin=False, role="PUBLIC")
 
 
 # ---------------------------------------------------------------------------
@@ -251,7 +296,11 @@ async def api_create_log(payload: FieldLogCreate) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@app.delete("/api/logs/{log_id}", response_model=FieldLogDeleteResponse)
+@app.delete(
+    "/api/logs/{log_id}",
+    response_model=FieldLogDeleteResponse,
+    dependencies=[Depends(require_admin)],
+)
 async def api_delete_log(log_id: int) -> dict:
     result = delete_field_log(log_id)
     if result is None:
@@ -264,7 +313,12 @@ async def api_list_sites() -> dict:
     return list_sites()
 
 
-@app.post("/api/sites", response_model=SiteRecord, status_code=201)
+@app.post(
+    "/api/sites",
+    response_model=SiteRecord,
+    status_code=201,
+    dependencies=[Depends(require_admin)],
+)
 async def api_create_site(payload: SiteCreateRequest) -> dict:
     try:
         return create_site(payload.model_dump())
@@ -274,7 +328,11 @@ async def api_create_site(payload: SiteCreateRequest) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@app.put("/api/sites/{site_id}", response_model=SiteRecord)
+@app.put(
+    "/api/sites/{site_id}",
+    response_model=SiteRecord,
+    dependencies=[Depends(require_admin)],
+)
 async def api_update_site(site_id: str, payload: SiteUpdateRequest) -> dict:
     try:
         updated = update_site(site_id, payload.model_dump(exclude_none=True))
@@ -288,7 +346,11 @@ async def api_update_site(site_id: str, payload: SiteUpdateRequest) -> dict:
     return updated
 
 
-@app.delete("/api/sites/{site_id}", response_model=SiteDeleteResponse)
+@app.delete(
+    "/api/sites/{site_id}",
+    response_model=SiteDeleteResponse,
+    dependencies=[Depends(require_admin)],
+)
 async def api_delete_site(site_id: str) -> dict:
     try:
         result = delete_site(site_id)

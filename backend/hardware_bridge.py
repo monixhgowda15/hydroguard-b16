@@ -11,6 +11,7 @@ Models the HydroGuard B16 prototype:
 
 from __future__ import annotations
 
+import os
 import random
 import threading
 from datetime import datetime, timezone
@@ -140,9 +141,14 @@ def format_lcd_lines(tds: float, ph: float, verdict: str) -> list[str]:
     return [line1, line2]
 
 
+def is_cloud_hosted() -> bool:
+    """Return True when running on Render cloud where local USB COM ports do not exist."""
+    return os.getenv("RENDER", "").strip().lower() == "true"
+
+
 def list_serial_ports() -> list[dict[str, str]]:
     """Return available COM / USB serial ports without crashing if none exist."""
-    if not PYSERIAL_AVAILABLE:
+    if is_cloud_hosted() or not PYSERIAL_AVAILABLE:
         return []
     try:
         ports = serial.tools.list_ports.comports()
@@ -418,6 +424,14 @@ class HardwareBridge:
 
     def _attempt_connect_arduino_unlocked(self) -> None:
         self._close_serial_unlocked()
+
+        if is_cloud_hosted():
+            self._mode = "SIMULATION"
+            self._status_message = (
+                "USB Arduino requires running locally; Simulation Twin active on cloud."
+            )
+            return
+
         ports = list_serial_ports()
 
         if not PYSERIAL_AVAILABLE:
@@ -501,6 +515,7 @@ class HardwareBridge:
             "mode": "SIMULATION",
             "requested_mode": self._requested_mode,
             "hardware_connected": False,
+            "cloud_hosted": is_cloud_hosted(),
             "auto_fluctuate": self._auto_fluctuate,
             "port": self._port,
             "baudrate": self._baudrate,
@@ -573,6 +588,7 @@ class HardwareBridge:
                             "mode": "ARDUINO_LIVE",
                             "requested_mode": self._requested_mode,
                             "hardware_connected": True,
+                            "cloud_hosted": is_cloud_hosted(),
                             "auto_fluctuate": self._auto_fluctuate,
                             "port": self._port,
                             "baudrate": self._baudrate,

@@ -4,7 +4,14 @@
  * Overview arc gauges + Chart.js live trend + BIS table, and all sub-view modules.
  */
 
-import { api, connectTelemetryStream } from "./api.js";
+import {
+  api,
+  clearAdminToken,
+  connectTelemetryStream,
+  getAdminToken,
+  setAdminToken,
+  setUnauthorizedHandler,
+} from "./api.js";
 import { createRouter } from "./router.js";
 import { initHardwareTwin } from "./hardware_twin.js";
 import { initSimulatorUI } from "./simulator_ui.js";
@@ -455,7 +462,21 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastNotice = "";
   let currentAutoFluctuate = false;
   let currentMode = "SIMULATION";
+  let currentCloudHosted = false;
+  let isAdminMode = false;
   let routeResizeTimer = null;
+
+  const authRoleBadge = document.getElementById("auth-role-badge");
+  const btnAuthToggle = document.getElementById("btn-auth-toggle");
+  const btnAuthLabel = document.getElementById("btn-auth-label");
+  const authToggleIcon = document.getElementById("auth-toggle-icon");
+  const adminModal = document.getElementById("admin-login-modal");
+  const adminForm = document.getElementById("admin-login-form");
+  const adminPinInput = document.getElementById("admin-pin-input");
+  const adminError = document.getElementById("admin-login-error");
+  const btnCloseAdminModal = document.getElementById("btn-close-admin-modal");
+  const btnCancelAdminModal = document.getElementById("btn-cancel-admin-modal");
+  const btnSubmitAdminLogin = document.getElementById("btn-submit-admin-login");
 
   const driftToggleBtns = Array.from(document.querySelectorAll('[data-role="btn-drift-toggle"]'));
   const randomizeBtns = Array.from(document.querySelectorAll('[data-role="btn-randomize-sample"]'));
@@ -467,6 +488,110 @@ document.addEventListener("DOMContentLoaded", () => {
     toast,
     onSitesChanged: (sites) => maintUI.syncSites(sites),
   });
+
+  function showAdminError(msg) {
+    if (!adminError) return;
+    if (!msg) {
+      adminError.hidden = true;
+      adminError.textContent = "";
+    } else {
+      adminError.hidden = false;
+      adminError.textContent = msg;
+    }
+  }
+
+  function openAdminModal() {
+    showAdminError("");
+    if (adminPinInput) adminPinInput.value = "";
+    if (adminModal) adminModal.hidden = false;
+    window.setTimeout(() => { if (adminPinInput) adminPinInput.focus(); }, 20);
+  }
+
+  function closeAdminModal() {
+    if (adminModal) adminModal.hidden = true;
+    showAdminError("");
+    if (adminPinInput) adminPinInput.value = "";
+  }
+
+  function applyAdminState(isAdmin) {
+    isAdminMode = Boolean(isAdmin);
+    document.body.classList.toggle("is-admin", isAdminMode);
+    if (authRoleBadge) {
+      authRoleBadge.className = `badge auth-role-badge ${isAdminMode ? "is-admin" : "is-public"}`;
+      authRoleBadge.textContent = isAdminMode ? "Admin Mode" : "Public View";
+    }
+    if (btnAuthLabel) {
+      btnAuthLabel.textContent = isAdminMode ? "Lock / Logout" : "Admin Login";
+    }
+    if (btnAuthToggle) {
+      btnAuthToggle.title = isAdminMode
+        ? "Return to read-only Public View"
+        : "Sign in as Admin to manage PGs and delete logs";
+    }
+    if (authToggleIcon) {
+      authToggleIcon.innerHTML = isAdminMode
+        ? '<rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path>'
+        : '<rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>';
+    }
+    portalUI.setAdminMode(isAdminMode);
+  }
+
+  setUnauthorizedHandler(() => {
+    const wasAdmin = isAdminMode;
+    applyAdminState(false);
+    if (wasAdmin) {
+      toast("Admin session expired — reverted to Public View.", "error");
+    } else {
+      toast("Admin authorization required for that action.", "error");
+    }
+  });
+
+  if (btnAuthToggle) {
+    btnAuthToggle.addEventListener("click", () => {
+      if (isAdminMode) {
+        clearAdminToken();
+        api.adminLogout().catch(() => {});
+        applyAdminState(false);
+        toast("Locked back to Public View.", "success");
+      } else {
+        openAdminModal();
+      }
+    });
+  }
+  if (btnCloseAdminModal) btnCloseAdminModal.addEventListener("click", closeAdminModal);
+  if (btnCancelAdminModal) btnCancelAdminModal.addEventListener("click", closeAdminModal);
+  if (adminModal) {
+    adminModal.addEventListener("click", (e) => {
+      if (e.target === adminModal) closeAdminModal();
+    });
+  }
+  if (adminForm) {
+    adminForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showAdminError("");
+      const pin = (adminPinInput?.value || "").trim();
+      if (!pin) {
+        showAdminError("Enter the admin passcode.");
+        return;
+      }
+      if (btnSubmitAdminLogin) btnSubmitAdminLogin.disabled = true;
+      try {
+        const res = await api.adminLogin(pin);
+        if (res && res.token) {
+          setAdminToken(res.token);
+          closeAdminModal();
+          applyAdminState(true);
+          toast("Admin Mode unlocked.", "success");
+        } else {
+          showAdminError("Invalid admin passcode.");
+        }
+      } catch (err) {
+        showAdminError(err.message || "Invalid admin passcode.");
+      } finally {
+        if (btnSubmitAdminLogin) btnSubmitAdminLogin.disabled = false;
+      }
+    });
+  }
 
   function syncDriftControls(autoFluctuate, isLive) {
     currentAutoFluctuate = Boolean(autoFluctuate);
@@ -536,7 +661,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Escape closes any open modal cleanly
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    ["firmware-modal", "site-modal", "delete-site-modal"].forEach((id) => {
+    ["firmware-modal", "site-modal", "delete-site-modal", "admin-login-modal"].forEach((id) => {
       const m = document.getElementById(id);
       if (m && !m.hidden) m.hidden = true;
     });
@@ -566,8 +691,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!packet) return;
     const isLive = packet.mode === "ARDUINO_LIVE";
     currentMode = packet.mode || "SIMULATION";
+    currentCloudHosted = Boolean(packet.cloud_hosted);
     modeBtnSim.classList.toggle("is-active", !isLive);
     modeBtnLive.classList.toggle("is-active", isLive);
+    if (modeBtnLive) {
+      modeBtnLive.title = currentCloudHosted
+        ? "USB Arduino requires running locally; Simulation Twin active on cloud"
+        : "Switch to live Arduino USB serial telemetry";
+    }
     syncDriftControls(Boolean(packet.auto_fluctuate), isLive);
     updateSourceBadge(globalSourceBadge, packet.data_source);
     refreshPorts(packet.available_ports, packet.port);
@@ -655,6 +786,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Global Mode Toggle (SIMULATION TWIN vs ARDUINO USB LIVE)
   function switchMode(targetMode) {
     lastNotice = "";
+    if (targetMode === "ARDUINO_LIVE" && currentCloudHosted) {
+      toast("USB Arduino requires running locally; Simulation Twin active on cloud.", "info");
+      return;
+    }
     api.configHardware({ mode: targetMode, port: portSelect ? portSelect.value || null : null })
       .then((pkt) => {
         handleTelemetryPacket(pkt);
@@ -694,6 +829,24 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     },
   });
+
+  // Start in Public View by default; validate any existing sessionStorage token cleanly
+  applyAdminState(false);
+  if (getAdminToken()) {
+    api.getAdminStatus()
+      .then((st) => {
+        if (st && st.is_admin) {
+          applyAdminState(true);
+        } else {
+          clearAdminToken();
+          applyAdminState(false);
+        }
+      })
+      .catch(() => {
+        clearAdminToken();
+        applyAdminState(false);
+      });
+  }
 
   // Start initial fetches + singleton WebSocket stream
   syncDriftControls(false, false);

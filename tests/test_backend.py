@@ -51,6 +51,13 @@ def client(isolated_db: Path) -> TestClient:
         yield tc
 
 
+@pytest.fixture()
+def admin_headers(client: TestClient) -> dict[str, str]:
+    resp = client.post("/api/admin/login", json={"pin": "B16-ADMIN"})
+    assert resp.status_code == 200
+    return {"X-Admin-Token": resp.json()["token"]}
+
+
 # ---------------------------------------------------------------------------
 # 1. BIS IS 10500:2012 Standards Engine
 # ---------------------------------------------------------------------------
@@ -411,7 +418,9 @@ def test_database_seed_idempotency_and_separation(isolated_db: Path):
 # ---------------------------------------------------------------------------
 
 
-def test_api_endpoints_and_data_source_compliance(client: TestClient):
+def test_api_endpoints_and_data_source_compliance(
+    client: TestClient, admin_headers: dict[str, str]
+):
     # Health
     r = client.get("/api/health")
     assert r.status_code == 200
@@ -524,25 +533,34 @@ def test_api_endpoints_and_data_source_compliance(client: TestClient):
     assert meas_resp.json()["data_source"] == "MEASURED_FIELD"
     assert len(meas_resp.json()["logs"]) == 1
 
-    # Delete log
-    del_resp = client.delete(f"/api/logs/{log_id}")
+    # Delete log (Admin only)
+    assert client.delete(f"/api/logs/{log_id}").status_code == 401
+    del_resp = client.delete(f"/api/logs/{log_id}", headers=admin_headers)
     assert del_resp.status_code == 200
     assert del_resp.json()["deleted"] is True
     assert del_resp.json()["data_source"] == "MEASURED_FIELD"
 
-    del_missing = client.delete(f"/api/logs/{log_id}")
+    del_missing = client.delete(f"/api/logs/{log_id}", headers=admin_headers)
     assert del_missing.status_code == 404
 
-    # Sites GET & PUT
+    # Sites GET (public) & PUT (admin only)
     sites_resp = client.get("/api/sites")
     assert sites_resp.status_code == 200
     assert sites_resp.json()["data_source"] == "SIMULATED_ESTIMATED"
     assert len(sites_resp.json()["sites"]) == 3
 
     new_sed_date = (date.today() - timedelta(days=5)).isoformat()
+    assert (
+        client.put(
+            "/api/sites/PG-1%20(V.V.%20Puram)",
+            json={"residents": 45, "last_sediment_date": new_sed_date},
+        ).status_code
+        == 401
+    )
     put_resp = client.put(
         "/api/sites/PG-1%20(V.V.%20Puram)",
         json={"residents": 45, "last_sediment_date": new_sed_date},
+        headers=admin_headers,
     )
     assert put_resp.status_code == 200
     assert put_resp.json()["residents"] == 45
@@ -551,10 +569,15 @@ def test_api_endpoints_and_data_source_compliance(client: TestClient):
     bad_date = client.put(
         "/api/sites/PG-1%20(V.V.%20Puram)",
         json={"last_sediment_date": "not-a-date"},
+        headers=admin_headers,
     )
     assert bad_date.status_code == 400
 
-    unknown_site = client.put("/api/sites/Unknown%20PG", json={"residents": 10})
+    unknown_site = client.put(
+        "/api/sites/Unknown%20PG",
+        json={"residents": 10},
+        headers=admin_headers,
+    )
     assert unknown_site.status_code == 404
 
     # Reset singleton bridge preset cleanly
@@ -625,7 +648,9 @@ def test_hardware_locked_default_drift_toggle_and_randomize(client: TestClient):
     )
 
 
-def test_sites_full_crud_privacy_and_log_sync(client: TestClient):
+def test_sites_full_crud_privacy_and_log_sync(
+    client: TestClient, admin_headers: dict[str, str]
+):
     today_iso = date.today().isoformat()
     old_date = (date.today() - timedelta(days=40)).isoformat()
 
@@ -645,6 +670,7 @@ def test_sites_full_crud_privacy_and_log_sync(client: TestClient):
             "last_ro_date": old_date,
             "last_tank_clean_date": old_date,
         },
+        headers=admin_headers,
     )
     assert bad_phone.status_code == 422
 
@@ -664,6 +690,7 @@ def test_sites_full_crud_privacy_and_log_sync(client: TestClient):
             "last_ro_date": old_date,
             "last_tank_clean_date": old_date,
         },
+        headers=admin_headers,
     )
     assert bad_dt.status_code == 400
 
@@ -688,6 +715,7 @@ def test_sites_full_crud_privacy_and_log_sync(client: TestClient):
             "data_source": "MEASURED_FIELD",
             "notes": "Tanker feed with RO + remineralizer",
         },
+        headers=admin_headers,
     )
     assert create_site_resp.status_code == 201
     created = create_site_resp.json()
@@ -713,10 +741,11 @@ def test_sites_full_crud_privacy_and_log_sync(client: TestClient):
             "last_ro_date": old_date,
             "last_tank_clean_date": old_date,
         },
+        headers=admin_headers,
     )
     assert dup_resp.status_code == 409
 
-    # Log a genuine field reading against the newly added PG -> 201
+    # Public visitor CAN submit a new field reading against the newly added PG -> 201 (no admin header!)
     new_log = client.post(
         "/api/logs",
         json={
@@ -747,6 +776,7 @@ def test_sites_full_crud_privacy_and_log_sync(client: TestClient):
             "latest_turbidity": 0.6,
             "notes": "Updated profile",
         },
+        headers=admin_headers,
     )
     assert upd.status_code == 200
     assert upd.json()["area"] == "Basavanagudi"
@@ -762,19 +792,19 @@ def test_sites_full_crud_privacy_and_log_sync(client: TestClient):
     assert match["latest_turbidity"] == pytest.approx(0.6)
 
     # Delete PG-3 -> 200, second delete -> 404
-    d1 = client.delete("/api/sites/PG-3%20(V.V.%20Puram)")
+    d1 = client.delete("/api/sites/PG-3%20(V.V.%20Puram)", headers=admin_headers)
     assert d1.status_code == 200
     assert d1.json()["deleted"] is True
-    assert client.delete("/api/sites/PG-3%20(V.V.%20Puram)").status_code == 404
+    assert client.delete("/api/sites/PG-3%20(V.V.%20Puram)", headers=admin_headers).status_code == 404
 
     # Historical field log remains preserved even after site deletion
     logs_after = client.get("/api/logs", params={"site_id": "PG-3 (V.V. Puram)"}).json()["logs"]
     assert len(logs_after) == 1
 
     # Refuse deleting the last remaining site -> 409
-    assert client.delete("/api/sites/PG-2%20(V.V.%20Puram)").status_code == 200
-    assert client.delete("/api/sites/Campus%20Floor%202").status_code == 200
-    last_del = client.delete("/api/sites/PG-1%20(V.V.%20Puram)")
+    assert client.delete("/api/sites/PG-2%20(V.V.%20Puram)", headers=admin_headers).status_code == 200
+    assert client.delete("/api/sites/Campus%20Floor%202", headers=admin_headers).status_code == 200
+    last_del = client.delete("/api/sites/PG-1%20(V.V.%20Puram)", headers=admin_headers)
     assert last_del.status_code == 409
 
 
@@ -837,6 +867,119 @@ def test_invalid_numeric_edge_cases(client: TestClient):
     assert client.post("/api/analyze", json={"tds": 150, "ph": 15.5}).status_code == 422
     # Zero residents rejected cleanly (prevents division-by-zero / nonsensical output)
     assert client.post("/api/maintenance/estimate", json={"residents": 0}).status_code == 422
+
+
+def test_rbac_public_vs_admin_enforcement(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    from backend.auth import create_admin_token
+
+    monkeypatch.setenv("HYDROGUARD_ADMIN_PIN", "TEAM-SECRET-2026")
+    monkeypatch.setenv("HYDROGUARD_SECRET_KEY", "unit-test-signing-key-32-bytes-ok")
+
+    # Unauthenticated status is PUBLIC
+    st_pub = client.get("/api/admin/status")
+    assert st_pub.status_code == 200
+    assert st_pub.json() == {"is_admin": False, "role": "PUBLIC"}
+
+    # Wrong PIN fails with 401 (including old default when env var overrides it)
+    assert client.post("/api/admin/login", json={"pin": "B16-ADMIN"}).status_code == 401
+    assert client.post("/api/admin/login", json={"pin": "wrong-pin"}).status_code == 401
+
+    # Public endpoints work without token (including POST /api/logs)
+    pub_log = client.post(
+        "/api/logs",
+        json={
+            "site_id": "PG-1 (V.V. Puram)",
+            "source_type": "QR Visitor Meter Submission",
+            "raw_tds": 755.0,
+            "raw_ph": 7.4,
+            "data_source": "MEASURED_FIELD",
+        },
+    )
+    assert pub_log.status_code == 201
+    pub_log_id = pub_log.json()["id"]
+
+    # Blank whitespace source_type rejected
+    blank_src = client.post(
+        "/api/logs",
+        json={
+            "site_id": "PG-1 (V.V. Puram)",
+            "source_type": "   ",
+            "raw_tds": 150.0,
+            "raw_ph": 7.2,
+        },
+    )
+    assert blank_src.status_code == 422
+
+    # Admin-only endpoints reject missing & tampered tokens with 401
+    old_date = (date.today() - timedelta(days=10)).isoformat()
+    site_payload = {
+        "site_id": "PG-7 (V.V. Puram)",
+        "area": "V.V. Puram",
+        "water_source": "Mixed",
+        "residents": 28,
+        "latest_raw_tds": 320.0,
+        "latest_ph": 7.3,
+        "latest_turbidity": 0.9,
+        "last_sediment_date": old_date,
+        "last_carbon_date": old_date,
+        "last_ro_date": old_date,
+        "last_tank_clean_date": old_date,
+    }
+    for bad_hdr in ({}, {"X-Admin-Token": "invalid.token"}):
+        assert client.delete(f"/api/logs/{pub_log_id}", headers=bad_hdr).status_code == 401
+        assert client.post("/api/sites", json=site_payload, headers=bad_hdr).status_code == 401
+        assert client.put("/api/sites/PG-1%20(V.V.%20Puram)", json={"residents": 99}, headers=bad_hdr).status_code == 401
+        assert client.delete("/api/sites/PG-1%20(V.V.%20Puram)", headers=bad_hdr).status_code == 401
+
+    # Confirm no PUT/PATCH log overwrite route is exposed publicly
+    assert client.put(f"/api/logs/{pub_log_id}", json={"raw_tds": 1.0}).status_code == 405
+    assert client.patch(f"/api/logs/{pub_log_id}", json={"raw_tds": 1.0}).status_code == 405
+
+    # Expired token fails with 401 and status returns PUBLIC
+    expired_tok = create_admin_token(ttl_seconds=-5)
+    assert client.get("/api/admin/status", headers={"X-Admin-Token": expired_tok}).json() == {
+        "is_admin": False,
+        "role": "PUBLIC",
+    }
+    assert client.delete(f"/api/logs/{pub_log_id}", headers={"X-Admin-Token": expired_tok}).status_code == 401
+
+    # Valid login unlocks admin status and protected endpoints
+    login_ok = client.post("/api/admin/login", json={"pin": "TEAM-SECRET-2026"})
+    assert login_ok.status_code == 200
+    tok = login_ok.json()["token"]
+    hdr = {"X-Admin-Token": tok}
+    assert client.get("/api/admin/status", headers=hdr).json() == {"is_admin": True, "role": "ADMIN"}
+
+    # Tampered signature fails
+    tampered = tok[:-2] + ("AA" if tok[-2:] != "AA" else "BB")
+    assert client.get("/api/admin/status", headers={"X-Admin-Token": tampered}).json()["is_admin"] is False
+
+    # Valid admin token deletes the public log cleanly
+    assert client.delete(f"/api/logs/{pub_log_id}", headers=hdr).status_code == 200
+    assert client.post("/api/admin/logout").json()["role"] == "PUBLIC"
+
+
+def test_cloud_hosted_flag_disables_usb_gracefully(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("RENDER", "true")
+    st = client.get("/api/hardware/status")
+    assert st.status_code == 200
+    assert st.json()["cloud_hosted"] is True
+    assert st.json()["mode"] == "SIMULATION"
+    assert st.json()["available_ports"] == []
+
+    attempt_live = client.post("/api/hardware/config", json={"mode": "ARDUINO_LIVE"})
+    assert attempt_live.status_code == 200
+    body = attempt_live.json()
+    assert body["cloud_hosted"] is True
+    assert body["mode"] == "SIMULATION"
+    assert "simulation twin active on cloud" in body["status_message"].lower()
+
+    # Reset singleton cleanly
+    client.post("/api/hardware/config", json={"mode": "SIMULATION"})
 
 
 def test_arduino_reference_sketch_contract():

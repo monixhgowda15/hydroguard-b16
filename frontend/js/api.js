@@ -4,14 +4,47 @@
  */
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
+const ADMIN_TOKEN_KEY = "hydroguard_admin_token";
+
+let unauthorizedHandler = null;
+
+export function getAdminToken() {
+  try {
+    return window.sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setAdminToken(token) {
+  try {
+    if (token) window.sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+    else window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {
+    // Ignore storage errors in restricted browsing modes
+  }
+}
+
+export function clearAdminToken() {
+  setAdminToken("");
+}
+
+export function setUnauthorizedHandler(fn) {
+  unauthorizedHandler = typeof fn === "function" ? fn : null;
+}
 
 async function request(path, options = {}) {
+  const { skipAuthReset = false, headers = {}, ...rest } = options;
+  const token = getAdminToken();
+  const mergedHeaders = {
+    ...(rest.body ? JSON_HEADERS : {}),
+    ...(token ? { "X-Admin-Token": token } : {}),
+    ...headers,
+  };
+
   const resp = await fetch(path, {
-    ...options,
-    headers: {
-      ...(options.body ? JSON_HEADERS : {}),
-      ...(options.headers || {}),
-    },
+    ...rest,
+    headers: mergedHeaders,
   });
 
   if (!resp.ok) {
@@ -26,6 +59,10 @@ async function request(path, options = {}) {
     } catch {
       // Keep default status text
     }
+    if (resp.status === 401 && !skipAuthReset) {
+      clearAdminToken();
+      if (unauthorizedHandler) unauthorizedHandler(message);
+    }
     throw new Error(message);
   }
   return resp.json();
@@ -35,6 +72,19 @@ export const api = {
   getHealth: () => request("/api/health"),
   getPresets: () => request("/api/presets"),
   getFirmware: () => request("/api/firmware"),
+
+  adminLogin: (pin) =>
+    request("/api/admin/login", {
+      method: "POST",
+      body: JSON.stringify({ pin }),
+      skipAuthReset: true,
+    }),
+
+  adminLogout: () =>
+    request("/api/admin/logout", { method: "POST", skipAuthReset: true }),
+
+  getAdminStatus: () =>
+    request("/api/admin/status", { skipAuthReset: true }),
 
   analyzeWater: (payload) =>
     request("/api/analyze", { method: "POST", body: JSON.stringify(payload) }),

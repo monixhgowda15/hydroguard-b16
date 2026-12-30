@@ -243,6 +243,7 @@ class HardwareStatusResponse(BaseModel):
     mode: HardwareMode
     requested_mode: HardwareMode
     hardware_connected: bool
+    cloud_hosted: bool = False
     auto_fluctuate: bool = False
     port: Optional[str]
     baudrate: int
@@ -285,6 +286,19 @@ class FieldLogCreate(BaseModel):
     @classmethod
     def check_site_id(cls, v: str) -> str:
         return _validate_anonymised_site_id(v)
+
+    @field_validator("source_type")
+    @classmethod
+    def check_source_type(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) < 2:
+            raise ValueError("source_type must be at least 2 non-whitespace characters.")
+        return cleaned
+
+    @field_validator("notes")
+    @classmethod
+    def strip_notes(cls, v: str) -> str:
+        return v.strip()
 
 
 class FieldLogRecord(BaseModel):
@@ -349,6 +363,11 @@ class SiteCreateRequest(BaseModel):
     @classmethod
     def check_site_id(cls, v: str) -> str:
         return _validate_anonymised_site_id(v)
+
+    @field_validator("notes")
+    @classmethod
+    def strip_notes(cls, v: str) -> str:
+        return v.strip()
 
     @field_validator("area", "display_name")
     @classmethod
@@ -424,3 +443,24 @@ class HealthResponse(BaseModel):
     data_source: Literal["SIMULATED_ESTIMATED"] = "SIMULATED_ESTIMATED"
     hardware_mode: HardwareMode
     allowed_site_ids: list[str]
+
+
+class AdminLoginRequest(BaseModel):
+    pin: str = Field(..., min_length=1, max_length=128)
+
+
+class AdminLoginResponse(BaseModel):
+    authenticated: bool
+    token: str
+    role: Literal["ADMIN"] = "ADMIN"
+    expires_in_seconds: int
+
+
+class AdminStatusResponse(BaseModel):
+    is_admin: bool
+    role: Literal["ADMIN", "PUBLIC"]
+
+
+class AdminLogoutResponse(BaseModel):
+    authenticated: bool = False
+    role: Literal["PUBLIC"] = "PUBLIC"

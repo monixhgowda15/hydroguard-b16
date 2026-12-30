@@ -11,12 +11,13 @@ import { api } from "./api.js";
 // ---------------------------------------------------------------------------
 
 const QR_VERSIONS = [
-  // [version, size, dataCodewords, ecCodewords, alignmentCoords]
+  // [version, size, dataCodewords, ecCodewords, alignmentCoords] — all single RS block (EC-L)
   null,
   { ver: 1, size: 21, dataCW: 19, ecCW: 7, align: [] },
   { ver: 2, size: 25, dataCW: 34, ecCW: 10, align: [6, 18] },
   { ver: 3, size: 29, dataCW: 55, ecCW: 15, align: [6, 22] },
   { ver: 4, size: 33, dataCW: 80, ecCW: 20, align: [6, 26] },
+  { ver: 5, size: 37, dataCW: 108, ecCW: 26, align: [6, 30] },
 ];
 
 const GF_EXP = new Uint8Array(512);
@@ -64,7 +65,7 @@ function rsEncode(data, ecLen) {
 
 function encodeQrMatrix(text) {
   const bytes = new TextEncoder().encode(text);
-  const spec = QR_VERSIONS.slice(1).find((v) => bytes.length + 2 <= v.dataCW) || QR_VERSIONS[4];
+  const spec = QR_VERSIONS.slice(1).find((v) => bytes.length + 2 <= v.dataCW) || QR_VERSIONS[5];
   const maxBytes = spec.dataCW - 2;
   const payload = bytes.length > maxBytes ? bytes.slice(0, maxBytes) : bytes;
 
@@ -269,10 +270,22 @@ function readSiteFromHash() {
   if (qIdx === -1) return "";
   try {
     const params = new URLSearchParams(hash.slice(qIdx + 1));
-    return params.get("site") || "";
+    return (params.get("site") || "").trim();
   } catch {
     return "";
   }
+}
+
+function findMatchingSiteId(rawParam, sites) {
+  if (!rawParam || !Array.isArray(sites) || sites.length === 0) return "";
+  const needle = rawParam.trim();
+  const lower = needle.toLowerCase();
+  const exact = sites.find((s) => s.site_id === needle);
+  if (exact) return exact.site_id;
+  const ci = sites.find((s) => s.site_id.toLowerCase() === lower);
+  if (ci) return ci.site_id;
+  const prefix = sites.find((s) => s.site_id.toLowerCase().startsWith(lower + " ") || s.site_id.toLowerCase().startsWith(lower));
+  return prefix ? prefix.site_id : "";
 }
 
 function suggestNextPgId(sites) {
@@ -581,10 +594,12 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
   const qrSvgBox = document.getElementById("qr-svg-container");
 
   let allLogsCache = [];
+  let lastFilteredResponse = null;
   let sitesCache = [];
   let selectedSiteId = readSiteFromHash() || "";
   let modalMode = "create"; // "create" | "edit"
   let editingSiteId = null;
+  let isAdmin = false;
 
   function showSiteError(msg) {
     if (!siteFormError) return;
@@ -635,15 +650,12 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
   }
 
   function syncSiteSelectors(preferredSiteId = "") {
-    if (preferredSiteId && sitesCache.some((s) => s.site_id === preferredSiteId)) {
-      selectedSiteId = preferredSiteId;
+    const resolvedPref = findMatchingSiteId(preferredSiteId, sitesCache);
+    if (resolvedPref) {
+      selectedSiteId = resolvedPref;
     } else if (!selectedSiteId || !sitesCache.some((s) => s.site_id === selectedSiteId)) {
-      const fromHash = readSiteFromHash();
-      if (fromHash && sitesCache.some((s) => s.site_id === fromHash)) {
-        selectedSiteId = fromHash;
-      } else {
-        selectedSiteId = sitesCache[0]?.site_id || "";
-      }
+      const fromHash = findMatchingSiteId(readSiteFromHash(), sitesCache);
+      selectedSiteId = fromHash || sitesCache[0]?.site_id || "";
     }
 
     syncSelectOptions(qrSiteSelect, sitesCache, { preserveValue: false });
@@ -767,7 +779,7 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
     if (rows.length === 0) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
-      td.colSpan = 7;
+      td.colSpan = isAdmin ? 7 : 6;
       td.className = "muted";
       td.textContent = "No records match the current source filter.";
       tr.appendChild(td);
@@ -810,29 +822,33 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
       tdNotes.className = "muted";
       tdNotes.textContent = row.notes || "--";
 
-      const tdAct = document.createElement("td");
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "btn btn-sm btn-danger";
-      delBtn.textContent = "Delete";
-      delBtn.addEventListener("click", async () => {
-        try {
-          await api.deleteLog(row.id);
-          toast(`Deleted log #${row.id}.`, "success");
-          await refresh();
-        } catch (err) {
-          toast(`Delete failed: ${err.message}`, "error");
-        }
-      });
-      tdAct.appendChild(delBtn);
-
       tr.appendChild(tdSite);
       tr.appendChild(tdTag);
       tr.appendChild(tdTds);
       tr.appendChild(tdPh);
       tr.appendChild(tdTurb);
       tr.appendChild(tdNotes);
-      tr.appendChild(tdAct);
+
+      if (isAdmin) {
+        const tdAct = document.createElement("td");
+        tdAct.className = "admin-only";
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-sm btn-danger";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          if (!isAdmin) return;
+          try {
+            await api.deleteLog(row.id);
+            toast(`Deleted log #${row.id}.`, "success");
+            await refresh();
+          } catch (err) {
+            toast(`Delete failed: ${err.message}`, "error");
+          }
+        });
+        tdAct.appendChild(delBtn);
+        tr.appendChild(tdAct);
+      }
       tbody.appendChild(tr);
     });
   }
@@ -847,16 +863,18 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
       ]);
       allLogsCache = allRes.logs || [];
       sitesCache = sitesRes.sites || [];
+      lastFilteredResponse = filteredRes || allRes;
       syncSiteSelectors(preferredSiteId);
-      renderLogs(filteredRes || allRes);
+      renderLogs(lastFilteredResponse);
       renderQrCard();
     } catch (err) {
       toast(`Failed to load PG portal data: ${err.message}`, "error");
     }
   }
 
-  // Open Add / Edit PG modal
+  // Open Add / Edit PG modal (Admin-only guard)
   function openCreateModal() {
+    if (!isAdmin) return;
     modalMode = "create";
     editingSiteId = null;
     const suggested = suggestNextPgId(sitesCache);
@@ -885,6 +903,7 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
   }
 
   function openEditModal() {
+    if (!isAdmin) return;
     const site = sitesCache.find((s) => s.site_id === selectedSiteId);
     if (!site) return;
     modalMode = "edit";
@@ -1029,8 +1048,9 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
     });
   }
 
-  // Delete confirmation modal
+  // Delete confirmation modal (Admin-only guard)
   function openDeleteModal() {
+    if (!isAdmin) return;
     if (!selectedSiteId || sitesCache.length <= 1) {
       toast("Cannot delete the last remaining PG/site.", "error");
       return;
@@ -1070,8 +1090,8 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
 
   // Sync deep-linked ?site=... when navigating via QR URL
   window.addEventListener("hashchange", () => {
-    const deepSite = readSiteFromHash();
-    if (deepSite && sitesCache.some((s) => s.site_id === deepSite) && deepSite !== selectedSiteId) {
+    const deepSite = findMatchingSiteId(readSiteFromHash(), sitesCache);
+    if (deepSite && deepSite !== selectedSiteId) {
       selectedSiteId = deepSite;
       if (qrSiteSelect) qrSiteSelect.value = deepSite;
       renderSitePills();
@@ -1182,5 +1202,16 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
     });
   }
 
-  return { refresh };
+  function setAdminMode(nextAdmin) {
+    isAdmin = Boolean(nextAdmin);
+    if (!isAdmin) {
+      closeSiteModal();
+      closeDeleteModal();
+    }
+    if (lastFilteredResponse) {
+      renderLogs(lastFilteredResponse);
+    }
+  }
+
+  return { refresh, setAdminMode };
 }

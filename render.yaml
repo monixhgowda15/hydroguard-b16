@@ -10,6 +10,12 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
+      # Set your secret admin passcode in the Render Dashboard (never commit real PINs)
+      - key: HYDROGUARD_ADMIN_PIN
+        sync: false
+      # Auto-generated cryptographic key for signing admin session tokens
+      - key: HYDROGUARD_SECRET_KEY
+        generateValue: true
       # Optional: On a paid plan with a Render Persistent Disk mounted at /var/data,
       # uncomment below so custom PG sites and MEASURED_FIELD logs persist across deploys:
       # - key: HYDROGUARD_DB_PATH

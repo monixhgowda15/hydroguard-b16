@@ -59,6 +59,23 @@ pytest -v
 
 ---
 
+## Public vs. Admin Access Control (RBAC)
+
+Any visitor scanning a PG QR sticker or opening the Render URL lands in **Public View** (no login required):
+
+| Role | Allowed Actions |
+|---|---|
+| **Public / Resident** *(no token)* | Browse all 5 views, test sliders/presets/filtration/digital twin, read sites & logs, export CSV, print QR card, **submit new field readings (`POST /api/logs`)** |
+| **Admin** *(`X-Admin-Token`)* | Everything above **plus** `DELETE /api/logs/{id}`, `POST /api/sites`, `PUT /api/sites/{site_id}`, `DELETE /api/sites/{site_id}` |
+
+Admin authentication uses pure-stdlib HMAC-SHA256 signed session tokens with constant-time `hmac.compare_digest` verification (`backend/auth.py`).
+
+### Auth Environment Variables
+- `HYDROGUARD_ADMIN_PIN` — Admin passcode (defaults to `B16-ADMIN` for **local dev only** with a startup warning; always set a strong secret value on Render).
+- `HYDROGUARD_SECRET_KEY` — Token signing secret (auto-generated on Render via `generateValue: true`; ephemeral per process locally if unset).
+
+---
+
 ## Deploy on Render (WebSocket + FastAPI)
 
 This repository includes [`render.yaml`](render.yaml) for one-click deployment on Render:
@@ -69,8 +86,9 @@ This repository includes [`render.yaml`](render.yaml) for one-click deployment o
    - **Build:** `pip install -r requirements.txt`
    - **Start:** `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
    - **Health Check:** `/api/health`
+4. When prompted for **`HYDROGUARD_ADMIN_PIN`**, enter your private team/warden passcode (`HYDROGUARD_SECRET_KEY` is generated automatically).
 
-> **Cloud note:** Cloud deployments run in **Simulation Twin** mode (no USB COM port attached). On Render's free tier, SQLite (`data/hydroguard.db`) re-initializes with the 3 seeded demo sites on redeploy; attach a Render Persistent Disk and set `HYDROGUARD_DB_PATH` to its mount path if you want custom PG edits and field logs to persist across redeploys.
+> **Cloud note:** Render sets `RENDER=true`, which keeps the app safely in **Simulation Twin** mode (`cloud_hosted: true`, no USB COM port access attempted). Local runs retain full `pyserial` Arduino USB support. On Render's free tier, SQLite (`data/hydroguard.db`) re-initializes with the 3 seeded demo sites on redeploy; attach a Render Persistent Disk and set `HYDROGUARD_DB_PATH` to its mount path for durable cloud persistence.
 
 ---
 
