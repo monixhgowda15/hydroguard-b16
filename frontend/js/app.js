@@ -16,6 +16,7 @@ import { createRouter } from "./router.js";
 import { initHardwareTwin } from "./hardware_twin.js";
 import { initSimulatorUI } from "./simulator_ui.js";
 import { initMaintenanceUI, initPgPortalUI } from "./maintenance_ui.js";
+import { initWaterGuideUI } from "./water_guide_ui.js";
 
 const OVERVIEW_SCENARIOS = [
   {
@@ -718,6 +719,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     hwTwin.updateFromTelemetry(packet);
+    waterGuideUI.updateFromTelemetry(packet);
 
     const r = packet.readings || {};
     const nowLabel = new Date().toTimeString().slice(0, 8);
@@ -826,7 +828,20 @@ document.addEventListener("DOMContentLoaded", () => {
         maintUI.refresh();
       } else if (routeKey === "pg-portal") {
         portalUI.refresh();
+      } else if (routeKey === "water-guide") {
+        // Pure client-side view driven by existing singleton WebSocket packet
       }
+    },
+  });
+
+  const waterGuideUI = initWaterGuideUI({
+    onTestInSimulator: (sample) => {
+      simUI.loadSample(sample);
+      router.navigate("filtration-sim");
+      toast(
+        `Loaded active sample into Filtration Simulator (TDS ${Number(sample.tds).toFixed(1)} mg/L · pH ${Number(sample.ph).toFixed(2)}).`,
+        "success"
+      );
     },
   });
 

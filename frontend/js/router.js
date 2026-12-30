@@ -1,6 +1,6 @@
 /**
  * HydroGuard B16 — Hash Router & Smooth Page-to-Page Transition Controller
- * Routes: #/overview, #/hardware-twin, #/filtration-sim, #/maintenance, #/pg-portal
+ * Routes: #/overview, #/hardware-twin, #/filtration-sim, #/maintenance, #/pg-portal, #/water-guide
  */
 
 export const ROUTES = {
@@ -23,6 +23,10 @@ export const ROUTES = {
   "pg-portal": {
     viewId: "view-pg-portal",
     label: "05 Logbook & QR Card",
+  },
+  "water-guide": {
+    viewId: "view-water-guide",
+    label: "06 Water & Nutrients Guide",
   },
 };
 

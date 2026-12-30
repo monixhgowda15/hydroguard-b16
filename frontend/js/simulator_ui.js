@@ -443,8 +443,29 @@ export function initSimulatorUI({ toast }) {
     });
   }
 
+  function loadSample(values = {}) {
+    if (inTds && values.tds != null && Number.isFinite(Number(values.tds))) {
+      inTds.value = String(Math.max(0, Math.min(5000, Math.round(Number(values.tds) * 10) / 10)));
+    }
+    if (inPh && values.ph != null && Number.isFinite(Number(values.ph))) {
+      inPh.value = String(Math.max(0, Math.min(14, Math.round(Number(values.ph) * 100) / 100)));
+    }
+    if (inTurb && values.turbidity != null && Number.isFinite(Number(values.turbidity))) {
+      inTurb.value = String(Math.max(0, Math.min(50, Math.round(Number(values.turbidity) * 100) / 100)));
+    }
+    if (inHard && values.hardness != null && Number.isFinite(Number(values.hardness))) {
+      inHard.value = String(Math.max(0, Math.min(2000, Math.round(Number(values.hardness) * 10) / 10)));
+    }
+    if (inChl && values.chlorine != null && Number.isFinite(Number(values.chlorine))) {
+      inChl.value = String(Math.max(0, Math.min(5, Math.round(Number(values.chlorine) * 100) / 100)));
+    }
+    if (presetSelect) presetSelect.value = "";
+    runSimulation();
+  }
+
   return {
     refresh: runSimulation,
+    loadSample,
     resizeChart: () => {
       const canvas = document.getElementById("sim-compare-chart");
       if (state.chart && canvas && canvas.offsetParent !== null) {
