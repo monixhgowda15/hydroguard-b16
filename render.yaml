@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: hydroguard-b16
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      # Optional: On a paid plan with a Render Persistent Disk mounted at /var/data,
+      # uncomment below so custom PG sites and MEASURED_FIELD logs persist across deploys:
+      # - key: HYDROGUARD_DB_PATH
+      #   value: /var/data/hydroguard.db

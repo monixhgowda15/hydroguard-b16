@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HydroGuard B16 — Safe Drinking Water &amp; Hardware Twin Console</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230F2940'/%3E%3Cpath d='M16 6C16 6 9 14.2 9 19a7 7 0 0 0 14 0c0-4.8-7-13-7-13z' fill='none' stroke='%2348C9D8' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12.5 19.5a3.5 3.5 0 0 0 3.5 3.5' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Persistent Left Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            <path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">HydroGuard B16</span>
+          <span class="brand-sub">1BCP308 · BIT Bengaluru</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label">Demo Workflow</div>
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <div class="nav-active-pill" id="nav-active-pill" aria-hidden="true"></div>
+
+        <a href="#/overview" class="nav-link" data-route="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>Water Quality Overview</span>
+          <span class="nav-step">01</span>
+        </a>
+
+        <a href="#/hardware-twin" class="nav-link" data-route="hardware-twin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+            <rect x="9.5" y="9.5" width="5" height="5" rx="0.5"></rect>
+          </svg>
+          <span>Hardware Digital Twin</span>
+          <span class="nav-step">02</span>
+        </a>
+
+        <a href="#/filtration-sim" class="nav-link" data-route="filtration-sim">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          <span>Filtration Simulator</span>
+          <span class="nav-step">03</span>
+        </a>
+
+        <a href="#/maintenance" class="nav-link" data-route="maintenance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+          </svg>
+          <span>Maintenance &amp; Waste</span>
+          <span class="nav-step">04</span>
+        </a>
+
+        <a href="#/pg-portal" class="nav-link" data-route="pg-portal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+            <path d="M14 14h3v3h-3zM18 14h3v3h-3zM14 18h3v3h-3zM19 19h2v2h-2z"></path>
+          </svg>
+          <span>Logbook &amp; QR Card</span>
+          <span class="nav-step">05</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sdg-strip">
+          <span class="sdg-tag">SDG 6 PRIMARY</span>
+          <span class="sdg-tag">SDG 3 SUPPORT</span>
+        </div>
+        <div class="sidebar-meta-line">
+          <span>Standard</span>
+          <span>BIS IS 10500:2012</span>
+        </div>
+        <div class="sidebar-meta-line">
+          <span>Privacy</span>
+          <span>Anonymised IDs</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="main-area">
+      <!-- Slim Top Telemetry Status Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Toggle navigation menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div class="topbar-id">
+            HydroGuard B16<span class="sep">&middot;</span><span class="course-code">1BCP308 (SDG 6)</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-drift-group" role="group" aria-label="Simulation drift controls">
+            <button type="button" class="topbar-ctl-btn is-drift-toggle" data-role="btn-drift-toggle" aria-pressed="false" title="Toggle continuous sensor micro-fluctuation">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span data-role="drift-label">Live Drift: OFF (Locked)</span>
+            </button>
+            <button type="button" class="topbar-ctl-btn" data-role="btn-randomize-sample" title="Generate one random realistic water sample and hold steady">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+              <span>Randomize</span>
+            </button>
+          </div>
+          <div class="mode-toggle" role="group" aria-label="Hardware telemetry mode">
+            <button type="button" class="mode-btn is-active" data-mode="SIMULATION" id="mode-btn-sim">SIMULATION TWIN</button>
+            <button type="button" class="mode-btn" data-mode="ARDUINO_LIVE" id="mode-btn-live">ARDUINO USB LIVE</button>
+          </div>
+          <select id="com-port-select" class="port-select" aria-label="Arduino COM port">
+            <option value="">Auto COM Port</option>
+          </select>
+          <div class="conn-status" title="WebSocket telemetry connection">
+            <span id="conn-dot" class="conn-dot is-sim"></span>
+            <span id="conn-label" class="conn-label">Connecting...</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Graceful Hardware Fallback Notice -->
+      <div id="topbar-notice" class="topbar-notice" hidden>
+        <span id="topbar-notice-text"></span>
+        <button id="topbar-notice-close" class="btn btn-sm" type="button">Dismiss</button>
+      </div>
+
+      <!-- Main Viewport -->
+      <main class="content-wrap">
+        <div class="breadcrumb-bar">
+          <div class="breadcrumb">
+            <span>HydroGuard B16</span>
+            <span>/</span>
+            <span id="breadcrumb-current" class="crumb-current">01 Water Quality Overview</span>
+          </div>
+          <div class="row-gap">
+            <span id="global-source-badge" class="badge badge-sim">
+              <span class="badge-dot"></span>SIMULATED / ESTIMATED
+            </span>
+            <span id="global-verdict-badge" class="badge badge-safe">SAFE_BALANCED</span>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             VIEW 1: EXECUTIVE WATER QUALITY & BIS IS 10500:2012 OVERVIEW
+             ================================================================ -->
+        <section id="view-overview" class="page-view" aria-labelledby="title-overview">
+          <div class="page-header">
+            <div>
+              <h1 id="title-overview" class="page-title">Water Quality &amp; BIS IS 10500:2012 Console</h1>
+              <p class="page-subtitle">Real-time hydrological telemetry, mineral-balance evaluation, and instant scenario profiling for anonymised Bengaluru PG and campus drinking water sources.</p>
+            </div>
+            <div class="row-gap">
+              <a href="#/hardware-twin" class="btn btn-primary btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"></rect><path d="M9 1v3M15 1v3M9 20v3M15 20v3"></path></svg>
+                <span>Open Digital Twin</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="stack-md">
+            <!-- Verdict & Mineral Balance Alert Callout -->
+            <div id="overview-callout" class="callout callout-safe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+              <div>
+                <strong id="overview-callout-title">Verdict: SAFE_BALANCED — Mineral Balance Verified</strong>
+                <span id="overview-callout-body">Loading BIS IS 10500:2012 telemetry...</span>
+              </div>
+            </div>
+
+            <!-- Hero Live Telemetry Strip (4 SVG Arc Gauge Cards) -->
+            <div class="grid-4" id="overview-kpi-grid">
+              <div class="kpi-card state-safe" id="kpi-card-tds">
+                <div class="kpi-top">
+                  <span class="kpi-label">TDS</span>
+                  <span class="badge badge-sim" data-role="source-badge">SIMULATED</span>
+                </div>
+                <div class="kpi-gauge-wrap">
+                  <svg class="kpi-arc" viewBox="0 0 100 60" aria-hidden="true">
+                    <path class="arc-track" d="M 10 52 A 40 40 0 0 1 90 52"></path>
+                    <path class="arc-fill" id="arc-tds" d="M 10 52 A 40 40 0 0 1 90 52"></path>
+                    <line x1="27" y1="18" x2="31" y2="25" stroke="#0F2940" stroke-width="1.4" opacity="0.5"></line>
+                  </svg>
+                  <div class="kpi-value-col">
+                    <span class="kpi-value" id="kpi-val-tds">--</span>
+                    <span class="kpi-unit">mg/L (ppm)</span>
+                  </div>
+                </div>
+                <div class="kpi-footer">
+                  <span>BIS: 50-500 mg/L</span>
+                  <span id="kpi-status-tds">--</span>
+                </div>
+              </div>
+
+              <div class="kpi-card state-safe" id="kpi-card-ph">
+                <div class="kpi-top">
+                  <span class="kpi-label">pH Level</span>
+                  <span class="badge badge-sim" data-role="source-badge">SIMULATED</span>
+                </div>
+                <div class="kpi-gauge-wrap">
+                  <svg class="kpi-arc" viewBox="0 0 100 60" aria-hidden="true">
+                    <path class="arc-track" d="M 10 52 A 40 40 0 0 1 90 52"></path>
+                    <path class="arc-fill" id="arc-ph" d="M 10 52 A 40 40 0 0 1 90 52"></path>
+                    <line x1="40" y1="12" x2="42" y2="20" stroke="#0F2940" stroke-width="1.4" opacity="0.5"></line>
+                    <line x1="60" y1="12" x2="58" y2="20" stroke="#0F2940" stroke-width="1.4" opacity="0.5"></line>
+                  </svg>
+                  <div class="kpi-value-col">
+                    <span class="kpi-value" id="kpi-val-ph">--</span>
+                    <span class="kpi-unit">pH scale (0-14)</span>
+                  </div>
+                </div>
+                <div class="kpi-footer">
+                  <span>BIS: 6.5 - 8.5</span>
+                  <span id="kpi-status-ph">--</span>
+                </div>
+              </div>
+
+              <div class="kpi-card state-safe" id="kpi-card-turb">
+                <div class="kpi-top">
+                  <span class="kpi-label">Turbidity</span>
+                  <span class="badge badge-sim" data-role="source-badge">SIMULATED</span>
+                </div>
+                <div class="kpi-gauge-wrap">
+                  <svg class="kpi-arc" viewBox="0 0 100 60" aria-hidden="true">
+                    <path class="arc-track" d="M 10 52 A 40 40 0 0 1 90 52"></path>
+                    <path class="arc-fill" id="arc-turb" d="M 10 52 A 40 40 0 0 1 90 52"></path>
+                    <line x1="50" y1="10" x2="50" y2="19" stroke="#0F2940" stroke-width="1.4" opacity="0.5"></line>
+                  </svg>
+                  <div class="kpi-value-col">
+                    <span class="kpi-value" id="kpi-val-turb">--</span>
+                    <span class="kpi-unit">NTU optical</span>
+                  </div>
+                </div>
+                <div class="kpi-footer">
+                  <span>BIS: &lt;= 1.0 (max 5)</span>
+                  <span id="kpi-status-turb">--</span>
+                </div>
+              </div>
+
+              <div class="kpi-card state-safe" id="kpi-card-wqi">
+                <div class="kpi-top">
+                  <span class="kpi-label">Quality Index</span>
+                  <span class="badge badge-sim">SIMULATED / EST</span>
+                </div>
+                <div class="kpi-gauge-wrap">
+                  <svg class="kpi-arc" viewBox="0 0 100 60" aria-hidden="true">
+                    <path class="arc-track" d="M 10 52 A 40 40 0 0 1 90 52"></path>
+                    <path class="arc-fill" id="arc-wqi" d="M 10 52 A 40 40 0 0 1 90 52"></path>
+                  </svg>
+                  <div class="kpi-value-col">
+                    <span class="kpi-value" id="kpi-val-wqi">--</span>
+                    <span class="kpi-unit">WQI / 100</span>
+                  </div>
+                </div>
+                <div class="kpi-footer">
+                  <span>BIS-weighted index</span>
+                  <span id="kpi-status-wqi">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 1-Click Bengaluru PG Water Source Scenario Bar -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+                  <h2 class="card-title">Water Source Scenario Presets (Bengaluru PGs &amp; Campus)</h2>
+                </div>
+                <div class="row-gap">
+                  <div class="drift-controls">
+                    <button type="button" class="btn btn-sm btn-drift is-locked" data-role="btn-drift-toggle" aria-pressed="false">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                      <span data-role="drift-label">Live Drift: OFF (Locked)</span>
+                    </button>
+                    <button type="button" class="btn btn-sm" data-role="btn-randomize-sample">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                      <span>Randomize Sample</span>
+                    </button>
+                  </div>
+                  <span class="badge badge-sim"><span class="badge-dot"></span>SIMULATED / ESTIMATED</span>
+                </div>
+              </div>
+              <div class="card-body-tight">
+                <div class="preset-bar" id="overview-preset-bar"></div>
+              </div>
+            </div>
+
+            <!-- Live Trend Chart + Mineral Balance / BIS Table -->
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                    <h2 class="card-title">Live 30-Second Telemetry Trend (WebSocket)</h2>
+                  </div>
+                  <span class="card-meta">TDS &amp; pH vs BIS Limits</span>
+                </div>
+                <div class="card-body">
+                  <div class="chart-box" id="overview-chart-box">
+                    <canvas id="overview-trend-chart"></canvas>
+                    <div id="overview-chart-fallback" class="chart-fallback" hidden>Chart.js CDN unavailable offline. Live values update in the KPI cards.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                    <h2 class="card-title">Mineral Balance &amp; BIS IS 10500:2012 Breakdown</h2>
+                  </div>
+                  <span id="overview-mineral-badge" class="badge badge-safe">BALANCED_MINERALS</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table bis-table">
+                    <thead>
+                      <tr>
+                        <th>Parameter</th>
+                        <th>Live Value</th>
+                        <th>Acceptable</th>
+                        <th>Permissible</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="overview-bis-tbody">
+                      <tr><td colspan="5" class="muted">Waiting for live telemetry...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="card-body-tight" style="border-top: 1px solid var(--color-border); background: var(--color-surface-muted);">
+                  <div class="muted" id="overview-mineral-detail">Estimated Ca2+/Mg2+ mineral profile will appear here.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="page-flow-footer">
+            <span class="muted">Step 1 of 5 &middot; Executive Telemetry Overview</span>
+            <a href="#/hardware-twin" class="btn btn-navy">
+              <span>Next Step: Hardware Digital Twin</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: INTERACTIVE ARDUINO HARDWARE PROTOTYPE DIGITAL TWIN
+             ================================================================ -->
+        <section id="view-hardware-twin" class="page-view" aria-labelledby="title-twin">
+          <div class="page-header">
+            <div>
+              <h1 id="title-twin" class="page-title">Arduino Hardware Prototype Digital Twin</h1>
+              <p class="page-subtitle">Interactive schematic of the physical ATmega328P node (A0-A2, D2, I2C 0x27 16x2 LCD, D6-D10 actuators). Drag sensor sliders to verify ADC counts, LED logic, LCD text, and solenoid valve shutoff.</p>
+            </div>
+            <div class="row-gap">
+              <span id="twin-override-badge" class="badge badge-neutral">MODE: AUTO</span>
+              <button id="btn-view-ino" type="button" class="btn btn-primary btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                <span>View Arduino .ino Code</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="stack-md">
+            <div class="grid-workbench">
+              <!-- High-Precision Interactive SVG Workbench -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><path d="M9 1v3M15 1v3M9 20v3M15 20v3"></path></svg>
+                    <h2 class="card-title">Live Wiring &amp; Actuator Workbench (Arduino Uno R3)</h2>
+                  </div>
+                  <span id="twin-source-badge" class="badge badge-sim"><span class="badge-dot"></span>SIMULATED / ESTIMATED</span>
+                </div>
+                <div class="card-body">
+                  <div class="twin-svg-frame" id="twin-svg-container"></div>
+                  <div class="row-between" style="margin-top: 12px;">
+                    <div class="row-gap">
+                      <button type="button" class="btn btn-sm" id="btn-twin-valve">Test Valve Cutoff (D10)</button>
+                      <button type="button" class="btn btn-sm" id="btn-twin-buzzer">Toggle Buzzer Test (D9)</button>
+                      <button type="button" class="btn btn-sm btn-danger" id="btn-twin-alert">Force Red Alert (R)</button>
+                      <button type="button" class="btn btn-sm" id="btn-twin-auto">Reset Auto (X)</button>
+                    </div>
+                    <span class="card-meta mono" id="twin-packet-meta">9600 baud · 1 Hz</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Sensor Probe Controls (Right Panel) -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+                    <h2 class="card-title">Live Sensor Probe Controls</h2>
+                  </div>
+                  <span class="badge badge-sim">10-BIT ADC</span>
+                </div>
+                <div class="card-body">
+                  <div class="drift-controls" style="margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border); width: 100%; justify-content: space-between;">
+                    <button type="button" class="btn btn-sm btn-drift is-locked" data-role="btn-drift-toggle" aria-pressed="false" style="flex: 1; min-width: 0;">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                      <span data-role="drift-label">Live Drift: OFF (Locked)</span>
+                    </button>
+                    <button type="button" class="btn btn-sm" data-role="btn-randomize-sample">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                      <span>Randomize Sample</span>
+                    </button>
+                  </div>
+                  <div class="slider-field">
+                    <div class="slider-head">
+                      <label for="slider-tds" class="slider-label">TDS Probe<span class="slider-pin">A0</span></label>
+                      <span id="val-slider-tds" class="slider-value">140.0 mg/L</span>
+                    </div>
+                    <input id="slider-tds" type="range" min="10" max="2500" step="5" value="140" />
+                    <div class="slider-sub">
+                      <span id="adc-readout-tds">ADC: -- / 1023</span>
+                      <span id="volt-readout-tds">-- V</span>
+                    </div>
+                  </div>
+
+                  <div class="slider-field">
+                    <div class="slider-head">
+                      <label for="slider-ph" class="slider-label">pH Probe<span class="slider-pin">A1</span></label>
+                      <span id="val-slider-ph" class="slider-value">7.30 pH</span>
+                    </div>
+                    <input id="slider-ph" type="range" min="4.5" max="10.0" step="0.05" value="7.30" />
+                    <div class="slider-sub">
+                      <span id="adc-readout-ph">ADC: -- / 1023</span>
+                      <span id="volt-readout-ph">-- V</span>
+                    </div>
+                  </div>
+
+                  <div class="slider-field">
+                    <div class="slider-head">
+                      <label for="slider-turb" class="slider-label">Turbidity Sensor<span class="slider-pin">A2</span></label>
+                      <span id="val-slider-turb" class="slider-value">0.80 NTU</span>
+                    </div>
+                    <input id="slider-turb" type="range" min="0" max="12" step="0.1" value="0.8" />
+                    <div class="slider-sub">
+                      <span id="adc-readout-turb">ADC: -- / 1023</span>
+                      <span id="volt-readout-turb">-- V</span>
+                    </div>
+                  </div>
+
+                  <div class="slider-field">
+                    <div class="slider-head">
+                      <label for="slider-temp" class="slider-label">DS18B20 Temp<span class="slider-pin">D2</span></label>
+                      <span id="val-slider-temp" class="slider-value">25.0 &deg;C</span>
+                    </div>
+                    <input id="slider-temp" type="range" min="15" max="40" step="0.5" value="25.0" />
+                    <div class="slider-sub">
+                      <span>OneWire digital compensation</span>
+                      <span id="twin-verdict-text">--</span>
+                    </div>
+                  </div>
+
+                  <div id="twin-threshold-note" class="callout callout-info" style="margin-top: 12px; font-size: 0.77rem;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    <div>
+                      <strong>BIS IS 10500:2012 Actuator Thresholds</strong>
+                      <span>TDS &lt; 50 = Amber (Low Min) &middot; 50-500 = Green (Safe) &middot; 501-2000 = Amber (Caution) &middot; TDS &gt; 2000, pH outside 6.5-8.5, or Turb &gt; 5 = Red + Buzzer + Relay Cutoff.</span>
+                    </div>
+                  </div>
+
+                  <div class="row-gap" style="margin-top: 10px;">
+                    <button type="button" class="btn btn-sm" id="btn-quick-low-tds">Test 25 mg/L</button>
+                    <button type="button" class="btn btn-sm" id="btn-quick-high-tds">Test 1400 mg/L</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="btn-quick-unsafe-tds">Test 2200 mg/L</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Arduino Serial Monitor -->
+            <div class="serial-console">
+              <div class="serial-header">
+                <div class="serial-title">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                  <span>Serial Monitor &middot; 9600 baud (ATmega328P)</span>
+                </div>
+                <div class="row-gap">
+                  <button type="button" class="btn-console" id="btn-serial-pause">Pause</button>
+                  <button type="button" class="btn-console" id="btn-serial-clear">Clear</button>
+                </div>
+              </div>
+              <div id="serial-body" class="serial-body" role="log" aria-live="off"></div>
+            </div>
+          </div>
+
+          <div class="page-flow-footer">
+            <a href="#/overview" class="btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+              <span>Previous: Overview</span>
+            </a>
+            <a href="#/filtration-sim" class="btn btn-navy">
+              <span>Next Step: Filtration Simulator</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 3: MULTI-STAGE FILTRATION SYSTEM SIMULATOR
+             ================================================================ -->
+        <section id="view-filtration-sim" class="page-view" aria-labelledby="title-sim">
+          <div class="page-header">
+            <div>
+              <h1 id="title-sim" class="page-title">Multi-Stage Filtration System Simulator</h1>
+              <p class="page-subtitle">Toggle each cartridge to inspect stage-by-stage TDS, turbidity, pH, UV-C effectiveness, remineralization balance, and RO reject-water waste modeled via FastAPI.</p>
+            </div>
+            <div class="row-gap">
+              <span class="badge badge-sim"><span class="badge-dot"></span>SIMULATED / ESTIMATED</span>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-apply-smart-train">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"></path></svg>
+                <span>Apply Smart Optimal Train</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="stack-md">
+            <!-- Raw Input Control Strip -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+                  <h2 class="card-title">Raw Feed Water Input &amp; RO Bypass Controller</h2>
+                </div>
+                <div class="row-gap">
+                  <select id="sim-preset-select" class="form-control" style="height: 30px; font-size: 0.78rem;" aria-label="Load raw water preset">
+                    <option value="">Load water preset...</option>
+                    <option value="cauvery">Cauvery Municipal (140 mg/L)</option>
+                    <option value="borewell">V.V. Puram Borewell (980 mg/L)</option>
+                    <option value="tanker">Private Tanker (690 mg/L)</option>
+                    <option value="overro">Over-Purified RO (24 mg/L)</option>
+                    <option value="turbid">Contaminated Tank (540 mg/L, 7.5 NTU)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-grid-3">
+                  <div class="form-field">
+                    <label for="sim-in-tds">Raw TDS (mg/L)</label>
+                    <input id="sim-in-tds" type="number" class="form-control mono" min="0" max="5000" step="1" value="980" />
+                  </div>
+                  <div class="form-field">
+                    <label for="sim-in-ph">Raw pH</label>
+                    <input id="sim-in-ph" type="number" class="form-control mono" min="0" max="14" step="0.01" value="7.6" />
+                  </div>
+                  <div class="form-field">
+                    <label for="sim-in-turb">Raw Turbidity (NTU)</label>
+                    <input id="sim-in-turb" type="number" class="form-control mono" min="0" max="50" step="0.01" value="3.2" />
+                  </div>
+                  <div class="form-field">
+                    <label for="sim-in-hard">Hardness as CaCO3 (mg/L)</label>
+                    <input id="sim-in-hard" type="number" class="form-control mono" min="0" max="2000" step="1" value="460" />
+                  </div>
+                  <div class="form-field">
+                    <label for="sim-in-chl">Free Chlorine (mg/L)</label>
+                    <input id="sim-in-chl" type="number" class="form-control mono" min="0" max="5" step="0.01" value="0.05" />
+                  </div>
+                  <div class="form-field">
+                    <label for="sim-in-bypass">RO TDS Controller Bypass: <span id="sim-bypass-val" class="mono">0%</span></label>
+                    <input id="sim-in-bypass" type="range" min="0" max="30" step="1" value="0" style="margin-top: 8px;" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive SVG Pipe & Cartridge Flow Diagram -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                  <h2 class="card-title">Interactive Filtration Train &amp; RO Reject Branch</h2>
+                </div>
+                <div class="row-gap">
+                  <span id="sim-microbial-badge" class="badge badge-neutral">UV: --</span>
+                  <span id="sim-verdict-badge" class="badge badge-safe">--</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="sim-svg-wrap" id="sim-svg-container"></div>
+                <div class="sim-toggle-strip" id="sim-toggle-strip"></div>
+              </div>
+            </div>
+
+            <!-- Warnings + Smart Recommendation Callout -->
+            <div id="sim-smart-callout" class="callout callout-info">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+              <div>
+                <strong id="sim-smart-title">Smart Optimal Train Recommendation</strong>
+                <span id="sim-smart-body">Run simulation to inspect recommended treatment stages.</span>
+              </div>
+            </div>
+
+            <div id="sim-warning-box" class="callout callout-caution" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              <div>
+                <strong>Process Engineering Alert</strong>
+                <span id="sim-warning-text"></span>
+              </div>
+            </div>
+
+            <!-- Comparison Chart + Mineral Balance Output -->
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    <h2 class="card-title">Pre- vs. Post-Filtration Comparison vs. BIS Limit</h2>
+                  </div>
+                  <span class="badge badge-sim">SIMULATED / EST</span>
+                </div>
+                <div class="card-body">
+                  <div class="chart-box" id="sim-chart-box">
+                    <canvas id="sim-compare-chart"></canvas>
+                    <div id="sim-chart-fallback" class="chart-fallback" hidden>Chart.js CDN unavailable offline. Stage metrics appear in the schematic above.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    <h2 class="card-title">Output Mineral Balance &amp; RO Recovery Summary</h2>
+                  </div>
+                  <span id="sim-mineral-badge" class="badge badge-safe">--</span>
+                </div>
+                <div class="card-body stack-md">
+                  <div class="grid-2" id="sim-output-metrics">
+                    <div class="impact-stat-box">
+                      <div class="impact-stat-label">Final Output TDS</div>
+                      <div class="impact-stat-value" id="sim-out-tds">--</div>
+                      <div class="impact-stat-sub" id="sim-out-tds-delta">--</div>
+                    </div>
+                    <div class="impact-stat-box">
+                      <div class="impact-stat-label">Final Output pH</div>
+                      <div class="impact-stat-value" id="sim-out-ph">--</div>
+                      <div class="impact-stat-sub" id="sim-out-ph-delta">--</div>
+                    </div>
+                    <div class="impact-stat-box">
+                      <div class="impact-stat-label">RO Recovery Rate</div>
+                      <div class="impact-stat-value" id="sim-out-recovery">--</div>
+                      <div class="impact-stat-sub" id="sim-out-reject-ratio">--</div>
+                    </div>
+                    <div class="impact-stat-box">
+                      <div class="impact-stat-label">WQI Score (Post)</div>
+                      <div class="impact-stat-value" id="sim-out-wqi">--</div>
+                      <div class="impact-stat-sub" id="sim-out-wqi-delta">--</div>
+                    </div>
+                  </div>
+                  <div class="muted" id="sim-mineral-summary">--</div>
+                  <ul class="pill-list" id="sim-rationale-list"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="page-flow-footer">
+            <a href="#/hardware-twin" class="btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+              <span>Previous: Hardware Digital Twin</span>
+            </a>
+            <a href="#/maintenance" class="btn btn-navy">
+              <span>Next Step: Maintenance &amp; Waste</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 4: PG MAINTENANCE MONITORING & FILTER-LIFE TRACKER
+             ================================================================ -->
+        <section id="view-maintenance" class="page-view" aria-labelledby="title-maint">
+          <div class="page-header">
+            <div>
+              <h1 id="title-maint" class="page-title">PG Maintenance Monitoring &amp; Filter-Life Tracker</h1>
+              <p class="page-subtitle">Load-adjusted cartridge life projections, overhead tank cleaning cycles, SDG 6 RO reject-water waste, and preventive INR cost savings.</p>
+            </div>
+            <div class="row-gap">
+              <span class="badge badge-sim"><span class="badge-dot"></span>SIMULATED / ESTIMATED</span>
+              <span id="maint-overall-badge" class="badge badge-safe">OVERALL: --</span>
+            </div>
+          </div>
+
+          <div class="stack-md">
+            <div class="grid-workbench">
+              <!-- Facility Parameters Card -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                    <h2 class="card-title">Facility Occupancy &amp; Filter Service Age</h2>
+                  </div>
+                  <div class="row-gap">
+                    <select id="maint-site-select" class="form-control" style="height: 30px; font-size: 0.76rem; max-width: 196px;" aria-label="Quick-load PG or campus site">
+                      <option value="">Load saved PG / site...</option>
+                    </select>
+                    <label class="row-gap" style="font-size: 0.78rem; font-weight: 600; cursor: pointer;">
+                      <input type="checkbox" id="maint-uses-ro" checked />
+                      <span>System uses RO Membrane</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="card-body stack-md">
+                  <div class="form-grid-3">
+                    <div class="form-field">
+                      <label for="maint-residents">PG Occupancy: <span id="maint-residents-val" class="mono">40</span> residents</label>
+                      <input id="maint-residents" type="range" min="10" max="150" step="2" value="40" style="margin-top: 8px;" />
+                    </div>
+                    <div class="form-field">
+                      <label for="maint-lppd">Daily Intake (L/person/day)</label>
+                      <input id="maint-lppd" type="number" class="form-control mono" min="1" max="15" step="0.1" value="3.5" />
+                    </div>
+                    <div class="form-field">
+                      <label for="maint-tds">Input Water TDS (mg/L)</label>
+                      <input id="maint-tds" type="number" class="form-control mono" min="50" max="2500" step="1" value="780" />
+                    </div>
+                  </div>
+
+                  <div class="form-grid">
+                    <div class="slider-field">
+                      <div class="slider-head">
+                        <label for="maint-days-sed" class="slider-label">Days Since Sediment Change</label>
+                        <span id="maint-days-sed-val" class="slider-value">68 d</span>
+                      </div>
+                      <input id="maint-days-sed" type="range" min="0" max="180" step="1" value="68" />
+                    </div>
+
+                    <div class="slider-field">
+                      <div class="slider-head">
+                        <label for="maint-days-carb" class="slider-label">Days Since Carbon Change</label>
+                        <span id="maint-days-carb-val" class="slider-value">110 d</span>
+                      </div>
+                      <input id="maint-days-carb" type="range" min="0" max="300" step="1" value="110" />
+                    </div>
+
+                    <div class="slider-field">
+                      <div class="slider-head">
+                        <label for="maint-days-ro" class="slider-label">Days Since RO Membrane Change</label>
+                        <span id="maint-days-ro-val" class="slider-value">260 d</span>
+                      </div>
+                      <input id="maint-days-ro" type="range" min="0" max="600" step="5" value="260" />
+                    </div>
+
+                    <div class="slider-field">
+                      <div class="slider-head">
+                        <label for="maint-days-tank" class="slider-label">Days Since Tank Cleaning</label>
+                        <span id="maint-days-tank-val" class="slider-value">52 d</span>
+                      </div>
+                      <input id="maint-days-tank" type="range" min="0" max="120" step="1" value="52" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SDG 6 Reject-Water & Cost Impact Panel -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+                    <h2 class="card-title">SDG 6 Waste &amp; Cost Impact</h2>
+                  </div>
+                  <span class="badge badge-sim">SIMULATED / EST</span>
+                </div>
+                <div class="card-body stack-sm">
+                  <div class="impact-stat-box">
+                    <div class="impact-stat-label">Daily Purified Demand</div>
+                    <div class="impact-stat-value" id="maint-daily-purified">-- L</div>
+                    <div class="impact-stat-sub" id="maint-monthly-purified">-- L / month</div>
+                  </div>
+                  <div class="impact-stat-box">
+                    <div class="impact-stat-label">Monthly RO Reject Water</div>
+                    <div class="impact-stat-value" id="maint-monthly-reject">-- L</div>
+                    <div class="impact-stat-sub" id="maint-graywater-note">Reusable gray-water for flushing/mopping.</div>
+                  </div>
+                  <div class="grid-2">
+                    <div class="impact-stat-box">
+                      <div class="impact-stat-label">Preventive / Year</div>
+                      <div class="impact-stat-value" id="maint-cost-prev">--</div>
+                      <div class="impact-stat-sub">Scheduled servicing</div>
+                    </div>
+                    <div class="impact-stat-box">
+                      <div class="impact-stat-label">Est. Savings / Year</div>
+                      <div class="impact-stat-value" style="color: var(--color-safe);" id="maint-cost-save">--</div>
+                      <div class="impact-stat-sub" id="maint-cost-react">vs. reactive fouling</div>
+                    </div>
+                  </div>
+                  <div class="muted" id="maint-cost-assumptions">--</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4 Component Health Gauges -->
+            <div class="grid-4" id="maint-component-grid"></div>
+          </div>
+
+          <div class="page-flow-footer">
+            <a href="#/filtration-sim" class="btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+              <span>Previous: Filtration Simulator</span>
+            </a>
+            <a href="#/pg-portal" class="btn btn-navy">
+              <span>Next Step: Logbook &amp; QR Card</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 5: FIELD TEST LOGBOOK & QR-READY PG TRANSPARENCY CARD
+             ================================================================ -->
+        <section id="view-pg-portal" class="page-view" aria-labelledby="title-portal">
+          <div class="page-header">
+            <div>
+              <h1 id="title-portal" class="page-title">Field Test Logbook &amp; QR PG Transparency Card</h1>
+              <p class="page-subtitle">Log genuine on-site TDS/pH measurements into SQLite strictly separated from simulated presets, export CSV reports, and print QR dispenser status stickers.</p>
+            </div>
+            <div class="row-gap">
+              <button type="button" class="btn btn-sm" id="btn-export-csv">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span>Export CSV</span>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-print-sticker">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                <span>Print Sticker / Save PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-portal">
+            <!-- Left: Field Measurement Logger + Table -->
+            <div class="stack-md no-print">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <h2 class="card-title">Log Water Test Measurement (SQLite)</h2>
+                  </div>
+                  <span class="card-meta">Anonymised Sites Only</span>
+                </div>
+                <form id="log-form" class="card-body stack-sm">
+                  <div class="form-grid-3">
+                    <div class="form-field">
+                      <label for="log-site">Anonymised Site ID</label>
+                      <select id="log-site" class="form-control" required>
+                        <option value="PG-1 (V.V. Puram)">PG-1 (V.V. Puram)</option>
+                        <option value="PG-2 (V.V. Puram)">PG-2 (V.V. Puram)</option>
+                        <option value="Campus Floor 2">Campus Floor 2</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label for="log-data-source">Data Source Tag</label>
+                      <select id="log-data-source" class="form-control" required>
+                        <option value="MEASURED_FIELD">MEASURED_FIELD (Actual)</option>
+                        <option value="SIMULATED_ESTIMATED">SIMULATED_ESTIMATED (Demo)</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label for="log-source-type">Sample / Source Type</label>
+                      <input id="log-source-type" type="text" class="form-control" value="Dispenser Tap Reading" required />
+                    </div>
+                  </div>
+                  <div class="form-grid-3">
+                    <div class="form-field">
+                      <label for="log-raw-tds">Raw TDS (mg/L)</label>
+                      <input id="log-raw-tds" type="number" class="form-control mono" min="0" max="5000" step="any" required value="180" />
+                    </div>
+                    <div class="form-field">
+                      <label for="log-post-tds">Post-Filter TDS (mg/L)</label>
+                      <input id="log-post-tds" type="number" class="form-control mono" min="0" max="5000" step="any" placeholder="Optional" />
+                    </div>
+                    <div class="form-field">
+                      <label for="log-raw-ph">Raw pH</label>
+                      <input id="log-raw-ph" type="number" class="form-control mono" min="0" max="14" step="0.01" required value="7.30" />
+                    </div>
+                    <div class="form-field">
+                      <label for="log-post-ph">Post-Filter pH</label>
+                      <input id="log-post-ph" type="number" class="form-control mono" min="0" max="14" step="0.01" placeholder="Optional" />
+                    </div>
+                    <div class="form-field">
+                      <label for="log-turb">Turbidity (NTU)</label>
+                      <input id="log-turb" type="number" class="form-control mono" min="0" max="100" step="0.01" value="0.6" />
+                    </div>
+                    <div class="form-field">
+                      <label for="log-hardness">Hardness (mg/L)</label>
+                      <input id="log-hardness" type="number" class="form-control mono" min="0" max="2000" step="any" value="110" />
+                    </div>
+                  </div>
+                  <div class="form-field">
+                    <label for="log-notes">Field Notes (no student/PG names)</label>
+                    <input id="log-notes" type="text" class="form-control" placeholder="e.g., Measured with calibrated handheld TDS meter after morning flush" />
+                  </div>
+                  <div class="row-between" style="margin-top: 4px;">
+                    <span class="muted">1BCP308 Rule: Never mix MEASURED_FIELD and SIMULATED_ESTIMATED averages.</span>
+                    <button type="submit" class="btn btn-primary">Save Log Entry</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Unblended Summary Split -->
+              <div class="summary-split">
+                <div class="summary-box is-measured">
+                  <div class="row-between">
+                    <span class="badge badge-measured">MEASURED FIELD</span>
+                    <span class="mono" id="sum-meas-count">0 logs</span>
+                  </div>
+                  <div class="mono" style="margin-top: 6px; font-weight: 600;" id="sum-meas-stats">Avg Raw TDS: -- &middot; Avg pH: --</div>
+                </div>
+                <div class="summary-box is-sim">
+                  <div class="row-between">
+                    <span class="badge badge-sim">SIMULATED / EST</span>
+                    <span class="mono" id="sum-sim-count">0 logs</span>
+                  </div>
+                  <div class="mono" style="margin-top: 6px; font-weight: 600;" id="sum-sim-stats">Avg Raw TDS: -- &middot; Avg pH: --</div>
+                </div>
+              </div>
+
+              <!-- Logs Table -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
+                    <h2 class="card-title">Logged Readings Comparison Table</h2>
+                  </div>
+                  <div class="row-gap">
+                    <select id="filter-log-source" class="form-control" style="height: 28px; font-size: 0.74rem;" aria-label="Filter logs by data source">
+                      <option value="">All Sources (Separated)</option>
+                      <option value="MEASURED_FIELD">MEASURED_FIELD Only</option>
+                      <option value="SIMULATED_ESTIMATED">SIMULATED_ESTIMATED Only</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table logs-table">
+                    <thead>
+                      <tr>
+                        <th>Site</th>
+                        <th>Source</th>
+                        <th>TDS (R/P)</th>
+                        <th>pH (R/P)</th>
+                        <th>Turb</th>
+                        <th>Notes</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="logs-tbody">
+                      <tr><td colspan="7" class="muted">Loading SQLite logs...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: PG Site Manager & Printable QR-Ready Dispenser Transparency Sticker -->
+            <div class="stack-md">
+              <div class="card no-print">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                    <h2 class="card-title">PG / Site Manager</h2>
+                  </div>
+                  <div class="row-gap">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-add-site">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                      <span>Add New PG</span>
+                    </button>
+                    <button type="button" class="btn btn-sm" id="btn-edit-site">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                      <span>Edit PG</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger" id="btn-delete-site" title="Delete selected PG/site">Delete</button>
+                  </div>
+                </div>
+                <div class="card-body-tight stack-sm">
+                  <div id="site-pills-bar" class="site-pills" role="group" aria-label="Select PG or site"></div>
+                  <div class="row-between">
+                    <label for="qr-site-select" class="hint-text" style="font-weight: 600;">Active Dispenser Card Site</label>
+                    <select id="qr-site-select" class="form-control" style="height: 30px; font-size: 0.78rem; max-width: 220px;">
+                      <option value="PG-1 (V.V. Puram)">PG-1 (V.V. Puram)</option>
+                      <option value="PG-2 (V.V. Puram)">PG-2 (V.V. Puram)</option>
+                      <option value="Campus Floor 2">Campus Floor 2</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <article class="qr-sticker-card" id="qr-sticker-card" aria-label="Printable PG dispenser water quality transparency card">
+                <div class="qr-sticker-header">
+                  <div>
+                    <div style="font-weight: 800; font-size: 0.95rem;">HydroGuard B16</div>
+                    <div class="mono" style="font-size: 0.66rem; color: #9FD9E3;">DRINKING WATER QUALITY CARD &middot; SDG 6</div>
+                  </div>
+                  <span id="qr-card-source-badge" class="badge qr-source-badge is-sim">SIMULATED / EST</span>
+                </div>
+                <div class="qr-sticker-body">
+                  <div class="stack-sm" style="gap: 4px;">
+                    <div class="row-between">
+                      <h3 class="qr-sticker-site" id="qr-card-site">PG-1 (V.V. Puram)</h3>
+                      <span id="qr-card-mineral-badge" class="badge badge-safe">CHECK</span>
+                    </div>
+                    <div class="site-meta-strip" id="qr-card-meta">Area: V.V. Puram &middot; Source: Borewell &middot; 42 residents</div>
+                  </div>
+
+                  <div class="qr-metrics-grid">
+                    <div class="qr-metric">
+                      <div class="qr-metric-label">Latest TDS</div>
+                      <div class="qr-metric-val" id="qr-card-tds">-- mg/L</div>
+                    </div>
+                    <div class="qr-metric">
+                      <div class="qr-metric-label">Latest pH</div>
+                      <div class="qr-metric-val" id="qr-card-ph">-- pH</div>
+                    </div>
+                    <div class="qr-metric">
+                      <div class="qr-metric-label">Last Tank Clean</div>
+                      <div class="qr-metric-val" style="font-size: 0.88rem;" id="qr-card-tank">--</div>
+                    </div>
+                    <div class="qr-metric">
+                      <div class="qr-metric-label">Next Filter Service</div>
+                      <div class="qr-metric-val" style="font-size: 0.88rem;" id="qr-card-next">--</div>
+                    </div>
+                  </div>
+
+                  <div class="qr-code-row">
+                    <div class="qr-code-frame" id="qr-svg-container" aria-label="QR code linking to site status"></div>
+                    <div class="stack-sm" style="gap: 4px;">
+                      <div style="font-weight: 700; font-size: 0.8rem; color: var(--color-navy);">Scan for Live BIS Compliance</div>
+                      <div class="muted" style="font-size: 0.72rem;" id="qr-card-url">http://localhost:8000/#/pg-portal</div>
+                      <div class="mono" style="font-size: 0.66rem; color: var(--color-text-muted);" id="qr-card-note">BIS IS 10500:2012 &middot; 1BCP308 Batch B16</div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="page-flow-footer">
+            <a href="#/maintenance" class="btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+              <span>Previous: Maintenance &amp; Waste</span>
+            </a>
+            <a href="#/overview" class="btn btn-navy">
+              <span>Return to Overview</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            </a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Arduino Reference Firmware Modal -->
+  <div id="firmware-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="firmware-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <strong id="firmware-modal-title" style="font-size: 0.92rem;">arduino/hydroguard_node.ino</strong>
+          <div class="mono" style="font-size: 0.69rem; color: #9FD9E3;">Arduino Uno R3 (ATmega328P) &middot; 9600 baud reference sketch</div>
+        </div>
+        <div class="row-gap">
+          <button type="button" class="btn-console" id="btn-copy-ino">Copy Code</button>
+          <button type="button" class="btn-console" id="btn-close-ino">Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <pre class="code-viewer" id="firmware-code-pre">Loading arduino/hydroguard_node.ino from backend...</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit PG Site Modal -->
+  <div id="site-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="site-modal-title">
+    <div class="modal-dialog modal-dialog-form">
+      <div class="modal-header">
+        <div>
+          <strong id="site-modal-title" style="font-size: 0.92rem;">Add New PG / Site</strong>
+          <div class="mono" style="font-size: 0.68rem; color: #9FD9E3;">1BCP308 Privacy Rule: Anonymised IDs only (no real PG names, addresses, or phone numbers)</div>
+        </div>
+        <button type="button" class="btn-console" id="btn-close-site-modal">Close</button>
+      </div>
+      <form id="site-form" novalidate>
+        <div class="modal-form-body stack-sm">
+          <div id="site-form-error" class="modal-error-banner" hidden></div>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="site-f-id">Anonymised Site ID *</label>
+              <input id="site-f-id" type="text" class="form-control mono" maxlength="64" required placeholder="PG-3 (V.V. Puram)" />
+              <span id="site-f-id-hint" class="hint-text">Auto-suggested next ID. Keep anonymised (no real names or phone numbers).</span>
+            </div>
+            <div class="form-field">
+              <label for="site-f-name">Display Name *</label>
+              <input id="site-f-name" type="text" class="form-control" maxlength="100" required placeholder="PG-3 (V.V. Puram)" />
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label for="site-f-area">Area *</label>
+              <input id="site-f-area" type="text" class="form-control" maxlength="64" required value="V.V. Puram" />
+            </div>
+            <div class="form-field">
+              <label for="site-f-water-source">Water Source *</label>
+              <select id="site-f-water-source" class="form-control" required>
+                <option value="Cauvery">Cauvery</option>
+                <option value="Borewell">Borewell</option>
+                <option value="Tanker">Tanker</option>
+                <option value="Mixed">Mixed</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="site-f-data-source">Data Source Tag *</label>
+              <select id="site-f-data-source" class="form-control" required>
+                <option value="SIMULATED_ESTIMATED">SIMULATED_ESTIMATED</option>
+                <option value="MEASURED_FIELD">MEASURED_FIELD</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label for="site-f-residents">Residents *</label>
+              <input id="site-f-residents" type="number" class="form-control mono" min="1" max="2000" step="1" required value="35" />
+            </div>
+            <div class="form-field">
+              <label for="site-f-lppd">Intake (L/person/day) *</label>
+              <input id="site-f-lppd" type="number" class="form-control mono" min="0.5" max="50" step="0.1" required value="3.5" />
+            </div>
+            <div class="form-field">
+              <label for="site-f-turb">Latest Turbidity (NTU) *</label>
+              <input id="site-f-turb" type="number" class="form-control mono" min="0" max="200" step="0.01" required value="1.0" />
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label for="site-f-raw-tds">Latest Raw TDS (mg/L) *</label>
+              <input id="site-f-raw-tds" type="number" class="form-control mono" min="0" max="10000" step="0.1" required value="550" />
+            </div>
+            <div class="form-field">
+              <label for="site-f-post-tds">Latest Post-Filter TDS (mg/L) *</label>
+              <input id="site-f-post-tds" type="number" class="form-control mono" min="0" max="10000" step="0.1" required value="110" />
+            </div>
+            <div class="form-field">
+              <label for="site-f-ph">Latest pH *</label>
+              <input id="site-f-ph" type="number" class="form-control mono" min="0" max="14" step="0.01" required value="7.30" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="site-f-sed-date">Last Sediment Filter Date *</label>
+              <input id="site-f-sed-date" type="date" class="form-control mono" required />
+            </div>
+            <div class="form-field">
+              <label for="site-f-carb-date">Last Carbon Filter Date *</label>
+              <input id="site-f-carb-date" type="date" class="form-control mono" required />
+            </div>
+            <div class="form-field">
+              <label for="site-f-ro-date">Last RO Membrane Date *</label>
+              <input id="site-f-ro-date" type="date" class="form-control mono" required />
+            </div>
+            <div class="form-field">
+              <label for="site-f-tank-date">Last Tank Cleaning Date *</label>
+              <input id="site-f-tank-date" type="date" class="form-control mono" required />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="site-f-notes">Notes (anonymised)</label>
+            <textarea id="site-f-notes" class="form-control" maxlength="500" placeholder="Optional filter service or water-source notes..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span class="hint-text">Saved to SQLite and synced immediately across QR card, logbook, and maintenance estimator.</span>
+          <div class="row-gap">
+            <button type="button" class="btn btn-sm" id="btn-cancel-site-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm" id="btn-save-site">Save PG Site</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete PG Confirmation Modal -->
+  <div id="delete-site-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="delete-site-title">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <strong id="delete-site-title" style="font-size: 0.92rem;">Delete PG / Site?</strong>
+        <button type="button" class="btn-console" id="btn-close-delete-modal">Close</button>
+      </div>
+      <div class="modal-form-body stack-sm">
+        <p style="margin: 0; font-size: 0.85rem; color: var(--color-text);">
+          Remove <strong id="delete-site-name" class="mono"></strong> from the active PG / Site Manager?
+        </p>
+        <p class="hint-text" style="margin: 0;">
+          Historical readings in the Field Test Logbook are preserved so genuine MEASURED_FIELD records are never lost. The last remaining site cannot be deleted.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <span></span>
+        <div class="row-gap">
+          <button type="button" class="btn btn-sm" id="btn-cancel-delete-site">Cancel</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-confirm-delete-site">Delete Site</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

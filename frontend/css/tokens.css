@@ -1,0 +1,114 @@
+/* HydroGuard B16 — Design Tokens (Clinical / Hydrological Engineering System)
+ * Course: 1BCP308, Batch B16 — BIT Bengaluru (Primary SDG: 6, Supporting: SDG 3)
+ * Strict Anti-Slop Palette: No neon gradients, no glassmorphism blur, high contrast.
+ */
+
+:root {
+  /* Core Surfaces & Architectural Borders */
+  --color-canvas: #F4F7F9;
+  --color-canvas-subtle: #EBF0F4;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F8FAFC;
+  --color-border: #D8E2E8;
+  --color-border-strong: #B8C7D1;
+
+  /* Navigation & Header (Deep Hydrological Navy) */
+  --color-navy: #0F2940;
+  --color-navy-elevated: #163652;
+  --color-navy-divider: #1E3F5B;
+  --color-navy-text: #E6EEF4;
+  --color-navy-muted: #9CB4C9;
+
+  /* Primary Engineering Accent (Precision Teal) */
+  --color-accent: #0D7A8A;
+  --color-accent-hover: #095E6B;
+  --color-accent-soft: #E6F4F6;
+  --color-accent-border: #99D1D9;
+
+  /* Typography Colors */
+  --color-text: #112233;
+  --color-text-secondary: #435668;
+  --color-text-muted: #647788;
+
+  /* Calibrated Semantic Instrument States */
+  --color-safe: #15803D;
+  --color-safe-bg: #ECFDF3;
+  --color-safe-border: #86EFAC;
+
+  --color-caution: #B45309;
+  --color-caution-bg: #FFFBEB;
+  --color-caution-border: #FCD34D;
+
+  --color-unsafe: #B91C1C;
+  --color-unsafe-bg: #FEF2F2;
+  --color-unsafe-border: #FCA5A5;
+
+  /* Mandatory 1BCP308 Data Source Badge Tokens */
+  --color-sim: #1D4ED8;
+  --color-sim-bg: #EFF6FF;
+  --color-sim-border: #93C5FD;
+
+  --color-measured: #0F766E;
+  --color-measured-bg: #F0FDFA;
+  --color-measured-border: #5EEAD4;
+
+  /* Hardware Console / Serial Monitor Tokens */
+  --color-console-bg: #0B1926;
+  --color-console-header: #122638;
+  --color-console-border: #203A52;
+  --color-console-text: #D7E6F2;
+  --color-console-muted: #7B96AD;
+  --color-console-green: #4ADE80;
+  --color-console-amber: #FBBF24;
+  --color-console-red: #F87171;
+
+  /* 16x2 I2C LCD Module Colors */
+  --color-lcd-bezel: #1A2630;
+  --color-lcd-bg: #123D54;
+  --color-lcd-bg-safe: #12483E;
+  --color-lcd-bg-caution: #4D3B12;
+  --color-lcd-bg-unsafe: #4E1A1F;
+  --color-lcd-fg: #DDF7FF;
+
+  /* Font Families */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Type Scale */
+  --text-xs: 0.72rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9rem;
+  --text-md: 1.0rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.4rem;
+  --text-2xl: 1.75rem;
+
+  /* Radii & Subtle Architectural Elevation */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(15, 41, 64, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 41, 64, 0.06), 0 1px 2px rgba(15, 41, 64, 0.03);
+  --shadow-modal: 0 18px 40px rgba(15, 41, 64, 0.22);
+
+  /* Layout Dimensions */
+  --sidebar-width: 248px;
+  --topbar-height: 58px;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Motion */
+  --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 160ms var(--ease-instrument);
+  --transition-view: 220ms;
+  --transition-page: 260ms var(--ease-instrument);
+}
