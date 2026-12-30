@@ -376,6 +376,7 @@ export function initMaintenanceUI({ toast }) {
   let seq = 0;
   let timer = null;
   let sitesCache = [];
+  let overrideTurbidity = null;
 
   function syncSites(sites) {
     sitesCache = Array.isArray(sites) ? sites : [];
@@ -383,6 +384,35 @@ export function initMaintenanceUI({ toast }) {
       placeholder: "Load saved PG / site...",
       preserveValue: true,
     });
+  }
+
+  function syncEnteredSample(sample) {
+    if (!sample) return;
+    const rawTds = sample.raw_tds != null ? Number(sample.raw_tds) : Number(sample.tds);
+    const matched = sample.site_id ? sitesCache.find((s) => s.site_id === sample.site_id) : null;
+    if (matched) {
+      if (siteSelect) siteSelect.value = matched.site_id;
+      if (residents) {
+        if (matched.residents > Number(residents.max || 150)) residents.max = String(matched.residents);
+        residents.value = String(matched.residents);
+      }
+      if (lppd) lppd.value = String(matched.liters_per_person_day ?? 3.5);
+      setSliderValueSafe(daysSed, daysSinceIso(matched.last_sediment_date));
+      setSliderValueSafe(daysCarb, daysSinceIso(matched.last_carbon_date));
+      setSliderValueSafe(daysRo, daysSinceIso(matched.last_ro_date));
+      setSliderValueSafe(daysTank, daysSinceIso(matched.last_tank_clean_date));
+    }
+    if (inputTds && Number.isFinite(rawTds)) {
+      inputTds.value = String(Math.max(0, Math.min(10000, Math.round(rawTds * 10) / 10)));
+    }
+    if (usesRo && Number.isFinite(rawTds)) {
+      const src = matched?.water_source || sample.source_type || "Mixed";
+      usesRo.checked = rawTds > 500 || (src === "Borewell" && rawTds > 350);
+    }
+    overrideTurbidity = sample.turbidity != null && Number.isFinite(Number(sample.turbidity))
+      ? Math.max(0, Math.min(200, Number(sample.turbidity)))
+      : null;
+    refresh();
   }
 
   function applySiteProfile(site) {
@@ -491,11 +521,12 @@ export function initMaintenanceUI({ toast }) {
     if (daysTankVal) daysTankVal.textContent = `${daysTank.value} d`;
 
     const tdsNum = parseBoundedNumber(inputTds?.value, 780, 0, 10000);
+    const effTurb = overrideTurbidity != null ? overrideTurbidity : (tdsNum > 700 ? 2.5 : 1.0);
     const payload = {
       residents: Math.round(parseBoundedNumber(residents?.value, 40, 1, 2000)),
       liters_per_person_day: parseBoundedNumber(lppd?.value, 3.5, 0.5, 50),
       input_tds: tdsNum,
-      turbidity: tdsNum > 700 ? 2.5 : 1.0,
+      turbidity: effTurb,
       days_since_sediment: Math.round(parseBoundedNumber(daysSed?.value, 0, 0, 3650)),
       days_since_carbon: Math.round(parseBoundedNumber(daysCarb?.value, 0, 0, 3650)),
       days_since_ro: Math.round(parseBoundedNumber(daysRo?.value, 0, 0, 3650)),
@@ -511,6 +542,7 @@ export function initMaintenanceUI({ toast }) {
   [usesRo, residents, lppd, inputTds, daysSed, daysCarb, daysRo, daysTank].forEach((el) => {
     if (!el) return;
     el.addEventListener("input", () => {
+      if (el === inputTds) overrideTurbidity = null;
       if (residentsVal) residentsVal.textContent = residents.value;
       if (daysSedVal) daysSedVal.textContent = `${daysSed.value} d`;
       if (daysCarbVal) daysCarbVal.textContent = `${daysCarb.value} d`;
@@ -522,14 +554,14 @@ export function initMaintenanceUI({ toast }) {
     el.addEventListener("change", refresh);
   });
 
-  return { refresh, syncSites };
+  return { refresh, syncSites, syncEnteredSample };
 }
 
 // ---------------------------------------------------------------------------
-// PG Portal: Site Manager, Field Logbook & Printable QR Transparency Card (Page 5)
+// PG Portal: Site Manager, Field Logbook & Printable QR Transparency Card (Page 6)
 // ---------------------------------------------------------------------------
 
-export function initPgPortalUI({ toast, onSitesChanged }) {
+export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
   const form = document.getElementById("log-form");
   const logSiteSelect = document.getElementById("log-site");
   const filterSelect = document.getElementById("filter-log-source");
@@ -751,7 +783,7 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
     }
 
     const encodedSite = encodeURIComponent(selectedSiteId);
-    const link = `${window.location.origin}/#/pg-portal?site=${encodedSite}`;
+    const link = `${window.location.origin}/#/water-guide?site=${encodedSite}`;
     if (qrCardUrl) qrCardUrl.textContent = link;
     renderQrSvg(link, qrSvgBox);
   }
@@ -1155,9 +1187,26 @@ export function initPgPortalUI({ toast, onSitesChanged }) {
       };
       try {
         const saved = await api.createLog(payload);
-        toast(`Saved ${saved.data_source} reading #${saved.id} for ${saved.site_id}.`, "success");
         document.getElementById("log-notes").value = "";
         await refresh(saved.site_id);
+        if (onSampleSubmitted) {
+          await onSampleSubmitted({
+            site_id: saved.site_id,
+            source_type: saved.source_type,
+            raw_tds: saved.raw_tds,
+            post_tds: saved.post_tds,
+            raw_ph: saved.raw_ph,
+            post_ph: saved.post_ph,
+            turbidity: saved.turbidity,
+            hardness: saved.hardness,
+            chlorine: saved.chlorine,
+            temp_c: 25.0,
+            data_source: saved.data_source,
+            savedLog: saved,
+          });
+        } else {
+          toast(`Saved ${saved.data_source} reading #${saved.id} for ${saved.site_id}.`, "success");
+        }
       } catch (err) {
         toast(`Failed to save reading: ${err.message}`, "error");
       }

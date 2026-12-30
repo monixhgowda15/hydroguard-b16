@@ -458,6 +458,8 @@ document.addEventListener("DOMContentLoaded", () => {
     noticeClose.addEventListener("click", () => { noticeBar.hidden = true; });
   }
 
+  const STATE_STORAGE_KEY = "hydroguard_active_sample_v1";
+
   let analyzeSeq = 0;
   let lastAnalysisKey = "";
   let lastNotice = "";
@@ -466,6 +468,180 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentCloudHosted = false;
   let isAdminMode = false;
   let routeResizeTimer = null;
+  let sitesListCache = [];
+  let lastAppliedDeepSite = "";
+
+  const enteredBanner = document.getElementById("overview-entered-banner");
+  const enteredBannerText = document.getElementById("overview-entered-text");
+  const btnResetEntered = document.getElementById("btn-reset-entered");
+
+  // Quick Water Data Entry modal elements (accessible to Public & Admin)
+  const entryModal = document.getElementById("water-entry-modal");
+  const entryForm = document.getElementById("water-entry-form");
+  const entryError = document.getElementById("entry-form-error");
+  const entrySite = document.getElementById("entry-site");
+  const entrySiteHint = document.getElementById("entry-site-hint");
+  const entrySourceType = document.getElementById("entry-source-type");
+  const entryDataSource = document.getElementById("entry-data-source");
+  const entryRawTds = document.getElementById("entry-raw-tds");
+  const entryPostTds = document.getElementById("entry-post-tds");
+  const entryPh = document.getElementById("entry-ph");
+  const entryTurb = document.getElementById("entry-turb");
+  const entryHard = document.getElementById("entry-hard");
+  const entryChl = document.getElementById("entry-chl");
+  const entryTemp = document.getElementById("entry-temp");
+  const entryNotes = document.getElementById("entry-notes");
+  const btnCloseEntryModal = document.getElementById("btn-close-entry-modal");
+  const btnCancelEntryModal = document.getElementById("btn-cancel-entry-modal");
+  const btnSubmitEntry = document.getElementById("btn-submit-entry");
+
+  // Centralized shared active-sample state store (sessionStorage-backed)
+  const state = window.HydroGuardState || {
+    activeSample: null,
+    userEnteredLock: false,
+    loadedDispenser: null,
+    twinPacket: null,
+    updatedAt: null,
+  };
+  window.HydroGuardState = state;
+
+  function loadPersistedState() {
+    try {
+      const raw = window.sessionStorage.getItem(STATE_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.activeSample && typeof parsed.activeSample === "object") {
+        return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return null;
+  }
+
+  function persistAndBroadcastState() {
+    state.updatedAt = new Date().toISOString();
+    try {
+      window.sessionStorage.setItem(
+        STATE_STORAGE_KEY,
+        JSON.stringify({
+          activeSample: state.activeSample,
+          userEnteredLock: Boolean(state.userEnteredLock),
+          loadedDispenser: state.loadedDispenser || null,
+          updatedAt: state.updatedAt,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+    window.dispatchEvent(
+      new CustomEvent("hydroguard:sample-updated", { detail: { ...state } })
+    );
+  }
+
+  function syncEnteredBannerUI() {
+    if (!enteredBanner) return;
+    const show = Boolean(state.userEnteredLock && state.activeSample);
+    enteredBanner.hidden = !show;
+    if (show && enteredBannerText) {
+      const s = state.activeSample;
+      const label = state.loadedDispenser || s.site_id || "Custom Sample";
+      enteredBannerText.textContent =
+        `${label} · TDS ${Number(s.tds).toFixed(1)} mg/L · pH ${Number(s.ph).toFixed(2)} · ${s.data_source}`;
+    }
+  }
+
+  function syncEntrySiteOptions(sites) {
+    sitesListCache = Array.isArray(sites) ? sites : [];
+    if (!entrySite) return;
+    const prev = entrySite.value;
+    entrySite.textContent = "";
+    sitesListCache.forEach((s) => {
+      const opt = document.createElement("option");
+      opt.value = s.site_id;
+      opt.textContent = s.site_id;
+      entrySite.appendChild(opt);
+    });
+    const customOpt = document.createElement("option");
+    customOpt.value = "Custom Sample";
+    customOpt.textContent = "Custom Sample (Preview Only)";
+    entrySite.appendChild(customOpt);
+    if (prev && (prev === "Custom Sample" || sitesListCache.some((s) => s.site_id === prev))) {
+      entrySite.value = prev;
+    } else if (sitesListCache.length > 0) {
+      entrySite.value = sitesListCache[0].site_id;
+    }
+    updateEntrySiteHint();
+  }
+
+  function updateEntrySiteHint() {
+    if (!entrySiteHint || !entrySite) return;
+    if (entrySite.value === "Custom Sample") {
+      entrySiteHint.textContent =
+        "Custom Sample previews across all 6 views in this tab without modifying SQLite PG logs. Pick a registered PG/site to save permanently.";
+    } else {
+      entrySiteHint.textContent =
+        "Registered PG/campus selections are saved to SQLite via POST /api/logs (Public allowed) and synced across all 6 views.";
+    }
+  }
+
+  function showEntryError(msg) {
+    if (!entryError) return;
+    if (!msg) {
+      entryError.hidden = true;
+      entryError.textContent = "";
+    } else {
+      entryError.hidden = false;
+      entryError.textContent = msg;
+    }
+  }
+
+  function openEntryModal(prefillSample = null) {
+    showEntryError("");
+    const src = prefillSample || state.activeSample;
+    if (src) {
+      if (entryRawTds && src.raw_tds != null) entryRawTds.value = String(src.raw_tds);
+      else if (entryRawTds && src.tds != null) entryRawTds.value = String(src.tds);
+      if (entryPostTds) entryPostTds.value = "";
+      if (entryPh && src.ph != null) entryPh.value = String(Number(src.ph).toFixed(2));
+      if (entryTurb && src.turbidity != null) entryTurb.value = String(src.turbidity);
+      if (entryHard && src.hardness != null) entryHard.value = String(src.hardness);
+      if (entryChl && src.chlorine != null) entryChl.value = String(src.chlorine);
+      if (entryTemp && src.temp_c != null) entryTemp.value = String(src.temp_c);
+    }
+    updateEntrySiteHint();
+    if (entryModal) entryModal.hidden = false;
+    window.setTimeout(() => { if (entryRawTds) entryRawTds.focus(); }, 20);
+  }
+
+  function closeEntryModal() {
+    if (entryModal) entryModal.hidden = true;
+    showEntryError("");
+  }
+
+  function readGuideSiteFromHash() {
+    const hash = window.location.hash || "";
+    const routePart = hash.replace(/^#\/?/, "").split("?")[0].trim();
+    if (routePart !== "water-guide") return "";
+    const qIdx = hash.indexOf("?");
+    if (qIdx === -1) return "";
+    try {
+      return (new URLSearchParams(hash.slice(qIdx + 1)).get("site") || "").trim();
+    } catch {
+      return "";
+    }
+  }
+
+  function matchSiteId(rawParam, sites) {
+    if (!rawParam || !Array.isArray(sites) || sites.length === 0) return null;
+    const needle = rawParam.trim().toLowerCase();
+    return (
+      sites.find((s) => s.site_id.toLowerCase() === needle) ||
+      sites.find((s) => s.site_id.toLowerCase().startsWith(needle + " ")) ||
+      sites.find((s) => s.site_id.toLowerCase().startsWith(needle)) ||
+      null
+    );
+  }
 
   const authRoleBadge = document.getElementById("auth-role-badge");
   const btnAuthToggle = document.getElementById("btn-auth-toggle");
@@ -487,7 +663,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const maintUI = initMaintenanceUI({ toast });
   const portalUI = initPgPortalUI({
     toast,
-    onSitesChanged: (sites) => maintUI.syncSites(sites),
+    onSitesChanged: (sites) => {
+      maintUI.syncSites(sites);
+      syncEntrySiteOptions(sites);
+    },
+    onSampleSubmitted: async (submitted) => {
+      await applyUnifiedSample(submitted, {
+        lock: true,
+        showBanner: true,
+        loadedLabel: submitted.site_id,
+        syncHardware: true,
+        redirectToOverview: true,
+        toastMsg: "Water data logged — displaying results across all views",
+      });
+    },
   });
 
   function showAdminError(msg) {
@@ -626,6 +815,7 @@ document.addEventListener("DOMContentLoaded", () => {
   driftToggleBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       if (currentMode === "ARDUINO_LIVE") return;
+      clearEnteredLock({ refreshHardware: false });
       const next = !currentAutoFluctuate;
       api.configHardware({ auto_fluctuate: next })
         .then((pkt) => {
@@ -644,6 +834,7 @@ document.addEventListener("DOMContentLoaded", () => {
   randomizeBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       if (currentMode === "ARDUINO_LIVE") return;
+      clearEnteredLock({ refreshHardware: false });
       presetBar?.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("is-active"));
       api.randomizeSample()
         .then((pkt) => {
@@ -662,7 +853,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Escape closes any open modal cleanly
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    ["firmware-modal", "site-modal", "delete-site-modal", "admin-login-modal"].forEach((id) => {
+    ["firmware-modal", "site-modal", "delete-site-modal", "admin-login-modal", "water-entry-modal"].forEach((id) => {
       const m = document.getElementById(id);
       if (m && !m.hidden) m.hidden = true;
     });
@@ -688,8 +879,183 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function handleTelemetryPacket(packet) {
+  function clearEnteredLock({ refreshHardware = true } = {}) {
+    state.userEnteredLock = false;
+    state.loadedDispenser = null;
+    lastAppliedDeepSite = "";
+    try {
+      window.sessionStorage.removeItem(STATE_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    syncEnteredBannerUI();
+    waterGuideUI.setLoadedDispenser("");
+    window.dispatchEvent(
+      new CustomEvent("hydroguard:sample-updated", { detail: { ...state } })
+    );
+    if (refreshHardware) {
+      lastAnalysisKey = "";
+      api.configHardware({ preset: "cauvery_municipal", actuator_command: "X", auto_fluctuate: false })
+        .then((pkt) => {
+          handleTelemetryPacket(pkt);
+          const r = pkt.readings || {};
+          simUI.loadSample({
+            tds: r.tds,
+            ph: r.ph,
+            turbidity: r.turbidity,
+            hardness: r.hardness,
+            chlorine: r.chlorine,
+            temp_c: r.temp_c,
+          });
+          maintUI.syncEnteredSample({
+            raw_tds: r.tds,
+            tds: r.tds,
+            turbidity: r.turbidity,
+          });
+          presetBar?.querySelectorAll(".preset-btn").forEach((b, idx) => {
+            b.classList.toggle("is-active", idx === 0);
+          });
+          toast("Reset to Cauvery preset — live sync resumed.", "success");
+        })
+        .catch((err) => toast(err.message, "error"));
+    }
+  }
+
+  async function applyUnifiedSample(
+    rawInput,
+    {
+      lock = true,
+      showBanner = true,
+      loadedLabel = null,
+      syncHardware = true,
+      redirectToOverview = false,
+      toastMsg = "",
+    } = {}
+  ) {
+    const rawTdsVal = rawInput.raw_tds != null ? Number(rawInput.raw_tds) : Number(rawInput.tds ?? 145);
+    const testedTdsVal = rawInput.post_tds != null ? Number(rawInput.post_tds) : Number(rawInput.tds ?? rawTdsVal);
+    const rawPhVal = rawInput.raw_ph != null ? Number(rawInput.raw_ph) : Number(rawInput.ph ?? 7.3);
+    const activePhVal = rawInput.post_ph != null ? Number(rawInput.post_ph) : Number(rawInput.ph ?? rawPhVal);
+    const turbVal = Number(rawInput.turbidity ?? 0.8);
+    const hardVal = rawInput.hardness != null ? Number(rawInput.hardness) : 120.0;
+    const chlVal = rawInput.chlorine != null ? Number(rawInput.chlorine) : 0.3;
+    const tempVal = Number(rawInput.temp_c ?? 25.0);
+    const sourceTag = rawInput.data_source === "MEASURED_FIELD" ? "MEASURED_FIELD" : "SIMULATED_ESTIMATED";
+
+    const unified = {
+      tds: Number.isFinite(testedTdsVal) ? testedTdsVal : rawTdsVal,
+      raw_tds: Number.isFinite(rawTdsVal) ? rawTdsVal : testedTdsVal,
+      ph: Number.isFinite(activePhVal) ? activePhVal : rawPhVal,
+      raw_ph: Number.isFinite(rawPhVal) ? rawPhVal : activePhVal,
+      turbidity: Number.isFinite(turbVal) ? turbVal : 0.8,
+      hardness: Number.isFinite(hardVal) ? hardVal : 120.0,
+      chlorine: Number.isFinite(chlVal) ? chlVal : 0.3,
+      temp_c: Number.isFinite(tempVal) ? tempVal : 25.0,
+      site_id: rawInput.site_id || "Custom Sample",
+      source_type: rawInput.source_type || "User Reading",
+      data_source: sourceTag,
+    };
+
+    state.activeSample = unified;
+    state.userEnteredLock = Boolean(lock);
+    state.loadedDispenser = loadedLabel || (lock ? unified.site_id : null);
+    persistAndBroadcastState();
+
+    // Update Page 1 pill & Page 2 entered-data banner
+    waterGuideUI.setLoadedDispenser(state.loadedDispenser || "");
+    if (showBanner) syncEnteredBannerUI();
+    else if (enteredBanner) enteredBanner.hidden = true;
+
+    presetBar?.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("is-active"));
+    updateSourceBadge(globalSourceBadge, unified.data_source);
+
+    // Page 1: Water & Nutrients Guide Live Translator
+    waterGuideUI.updateFromTelemetry({
+      data_source: unified.data_source,
+      readings: {
+        tds: unified.tds,
+        ph: unified.ph,
+        turbidity: unified.turbidity,
+        hardness: unified.hardness,
+        chlorine: unified.chlorine,
+        temp_c: unified.temp_c,
+      },
+    });
+
+    // Page 4: Filtration Simulator (raw source water feed)
+    simUI.loadSample({
+      tds: unified.raw_tds,
+      ph: unified.raw_ph,
+      turbidity: unified.turbidity,
+      hardness: unified.hardness,
+      chlorine: unified.chlorine,
+      temp_c: unified.temp_c,
+    });
+
+    // Page 5: Maintenance Tracker
+    maintUI.syncEnteredSample({
+      raw_tds: unified.raw_tds,
+      tds: unified.tds,
+      turbidity: unified.turbidity,
+      site_id: unified.site_id,
+      source_type: unified.source_type,
+    });
+
+    // Page 2: Overview trend point + authoritative /api/analyze breakdown
+    const nowLabel = new Date().toTimeString().slice(0, 8);
+    trend.pushPoint(nowLabel, unified.tds, unified.ph);
+    lastAnalysisKey = `${unified.data_source}|${unified.tds}|${unified.ph}|${unified.turbidity}|${unified.hardness}|${unified.chlorine}|${unified.temp_c}`;
+    const mySeq = ++analyzeSeq;
+    api.analyzeWater({
+      tds: unified.tds,
+      ph: unified.ph,
+      turbidity: unified.turbidity,
+      hardness: unified.hardness,
+      chlorine: unified.chlorine,
+      temp_c: unified.temp_c,
+      data_source: unified.data_source,
+    })
+      .then((analysis) => { if (mySeq === analyzeSeq) renderAnalysisIntoOverview(analysis); })
+      .catch(() => {});
+
+    // Page 3: Sync backend Hardware Digital Twin (locked, zero drift) for exact ADC/LCD/LED/Relay packet
+    if (syncHardware) {
+      try {
+        const pkt = await api.configHardware({
+          auto_fluctuate: false,
+          actuator_command: "X",
+          manual_values: {
+            tds: unified.tds,
+            ph: unified.ph,
+            turbidity: unified.turbidity,
+            hardness: unified.hardness,
+            chlorine: unified.chlorine,
+            temp_c: unified.temp_c,
+          },
+        });
+        const twinDisplayPkt = {
+          ...pkt,
+          data_source: unified.data_source,
+        };
+        state.twinPacket = twinDisplayPkt;
+        hwTwin.updateFromTelemetry(twinDisplayPkt);
+        syncDriftControls(false, pkt.mode === "ARDUINO_LIVE");
+      } catch {
+        // Keep UI synced even if backend hardware call fails temporarily
+      }
+    }
+
+    if (toastMsg) toast(toastMsg, "success");
+    if (redirectToOverview) router.navigate("overview");
+  }
+
+  function handleTelemetryPacket(packet, opts = {}) {
     if (!packet) return;
+
+    if (opts.releaseEnteredLock && state.userEnteredLock) {
+      clearEnteredLock({ refreshHardware: false });
+    }
+
     const isLive = packet.mode === "ARDUINO_LIVE";
     currentMode = packet.mode || "SIMULATION";
     currentCloudHosted = Boolean(packet.cloud_hosted);
@@ -701,7 +1067,6 @@ document.addEventListener("DOMContentLoaded", () => {
         : "Switch to live Arduino USB serial telemetry";
     }
     syncDriftControls(Boolean(packet.auto_fluctuate), isLive);
-    updateSourceBadge(globalSourceBadge, packet.data_source);
     refreshPorts(packet.available_ports, packet.port);
 
     if (connDot && connLabel) {
@@ -718,10 +1083,30 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
+    // Never allow background server WebSocket ticks to overwrite a visitor's locked entered/QR sample.
+    if (opts.fromWebSocket && state.userEnteredLock) {
+      return;
+    }
+
+    updateSourceBadge(globalSourceBadge, packet.data_source);
     hwTwin.updateFromTelemetry(packet);
     waterGuideUI.updateFromTelemetry(packet);
 
     const r = packet.readings || {};
+    state.activeSample = {
+      tds: Number(r.tds ?? 140),
+      raw_tds: Number(r.tds ?? 140),
+      ph: Number(r.ph ?? 7.3),
+      raw_ph: Number(r.ph ?? 7.3),
+      turbidity: Number(r.turbidity ?? 0.8),
+      hardness: r.hardness != null ? Number(r.hardness) : null,
+      chlorine: r.chlorine != null ? Number(r.chlorine) : null,
+      temp_c: Number(r.temp_c ?? 25.0),
+      site_id: state.activeSample?.site_id || "Custom Sample",
+      source_type: state.activeSample?.source_type || "Live Telemetry",
+      data_source: packet.data_source,
+    };
+
     const nowLabel = new Date().toTimeString().slice(0, 8);
     if (r.tds != null && r.ph != null) {
       trend.pushPoint(nowLabel, Number(r.tds), Number(r.ph));
@@ -745,6 +1130,74 @@ document.addEventListener("DOMContentLoaded", () => {
     api.analyzeWater(payload)
       .then((analysis) => { if (mySeq === analyzeSeq) renderAnalysisIntoOverview(analysis); })
       .catch(() => { lastAnalysisKey = ""; });
+  }
+
+  async function tryApplyGuideDeepLink() {
+    const rawSite = readGuideSiteFromHash();
+    if (!rawSite || rawSite === lastAppliedDeepSite) return;
+    try {
+      const [sitesRes, logsRes] = await Promise.all([api.getSites(), api.getLogs()]);
+      const sites = sitesRes.sites || [];
+      syncEntrySiteOptions(sites);
+      const matched = matchSiteId(rawSite, sites);
+      if (!matched) return;
+      lastAppliedDeepSite = rawSite;
+
+      // Prefer newest MEASURED_FIELD log for this site (strictly unblended!)
+      const siteMeasured = (logsRes.logs || []).find(
+        (l) => l.site_id === matched.site_id && l.data_source === "MEASURED_FIELD"
+      );
+      if (siteMeasured) {
+        await applyUnifiedSample(
+          {
+            site_id: matched.site_id,
+            source_type: siteMeasured.source_type,
+            raw_tds: siteMeasured.raw_tds,
+            post_tds: siteMeasured.post_tds,
+            raw_ph: siteMeasured.raw_ph,
+            post_ph: siteMeasured.post_ph,
+            turbidity: siteMeasured.turbidity,
+            hardness: siteMeasured.hardness,
+            chlorine: siteMeasured.chlorine,
+            temp_c: 25.0,
+            data_source: "MEASURED_FIELD",
+          },
+          {
+            lock: true,
+            showBanner: true,
+            loadedLabel: matched.site_id,
+            syncHardware: true,
+            redirectToOverview: false,
+          }
+        );
+      } else {
+        const postTds = matched.latest_post_tds != null ? matched.latest_post_tds : matched.latest_raw_tds;
+        await applyUnifiedSample(
+          {
+            site_id: matched.site_id,
+            source_type: matched.water_source || "Mixed",
+            raw_tds: matched.latest_raw_tds,
+            post_tds: postTds,
+            raw_ph: matched.latest_ph,
+            post_ph: matched.latest_ph,
+            turbidity: matched.latest_turbidity,
+            hardness: postTds <= 200 ? 85 : Math.min(600, Math.round(postTds * 0.45)),
+            chlorine: matched.water_source === "Cauvery" ? 0.35 : 0.1,
+            temp_c: 25.0,
+            data_source: matched.data_source || "SIMULATED_ESTIMATED",
+          },
+          {
+            lock: true,
+            showBanner: true,
+            loadedLabel: matched.site_id,
+            syncHardware: true,
+            redirectToOverview: false,
+          }
+        );
+      }
+    } catch {
+      // Keep page 1 functional even if deep-link fetch fails
+    }
   }
 
   const hwTwin = initHardwareTwin({
@@ -772,11 +1225,18 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.appendChild(sp);
 
       btn.addEventListener("click", () => {
+        clearEnteredLock({ refreshHardware: false });
         presetBar.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("is-active"));
         btn.classList.add("is-active");
         api.configHardware({ actuator_command: "X", manual_values: sc.values })
           .then((pkt) => {
             handleTelemetryPacket(pkt);
+            simUI.loadSample(sc.values);
+            maintUI.syncEnteredSample({
+              raw_tds: sc.values.tds,
+              tds: sc.values.tds,
+              turbidity: sc.values.turbidity,
+            });
             toast(`Scenario applied: ${sc.name}`, "success");
           })
           .catch((err) => toast(err.message, "error"));
@@ -834,6 +1294,131 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   });
 
+  if (btnResetEntered) {
+    btnResetEntered.addEventListener("click", () => clearEnteredLock({ refreshHardware: true }));
+  }
+
+  // Quick Water Data Entry modal bindings
+  if (entrySite) entrySite.addEventListener("change", updateEntrySiteHint);
+  if (btnCloseEntryModal) btnCloseEntryModal.addEventListener("click", closeEntryModal);
+  if (btnCancelEntryModal) btnCancelEntryModal.addEventListener("click", closeEntryModal);
+  if (entryModal) {
+    entryModal.addEventListener("click", (e) => {
+      if (e.target === entryModal) closeEntryModal();
+    });
+  }
+  if (entryForm) {
+    entryForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showEntryError("");
+
+      const parseNum = (el) => {
+        const raw = (el?.value ?? "").trim();
+        return raw === "" ? NaN : Number(raw);
+      };
+      const rawTds = parseNum(entryRawTds);
+      const postTdsRaw = (entryPostTds?.value ?? "").trim();
+      const postTds = postTdsRaw === "" ? null : Number(postTdsRaw);
+      const ph = parseNum(entryPh);
+      const turb = parseNum(entryTurb);
+      const hard = parseNum(entryHard);
+      const chl = parseNum(entryChl);
+      const tempC = parseNum(entryTemp);
+
+      if (!Number.isFinite(rawTds) || rawTds < 0 || rawTds > 10000) {
+        showEntryError("Raw TDS must be between 0 and 10000 mg/L.");
+        return;
+      }
+      if (postTds !== null && (!Number.isFinite(postTds) || postTds < 0 || postTds > 10000)) {
+        showEntryError("Purified / Tested TDS must be between 0 and 10000 mg/L.");
+        return;
+      }
+      if (!Number.isFinite(ph) || ph < 0 || ph > 14) {
+        showEntryError("pH must be between 0 and 14.");
+        return;
+      }
+      if (!Number.isFinite(turb) || turb < 0 || turb > 200) {
+        showEntryError("Turbidity must be between 0 and 200 NTU.");
+        return;
+      }
+      if (!Number.isFinite(hard) || hard < 0 || hard > 5000) {
+        showEntryError("Total Hardness must be between 0 and 5000 mg/L.");
+        return;
+      }
+      if (!Number.isFinite(chl) || chl < 0 || chl > 20) {
+        showEntryError("Free Residual Chlorine must be between 0 and 20 mg/L.");
+        return;
+      }
+      if (!Number.isFinite(tempC) || tempC < 0 || tempC > 60) {
+        showEntryError("Water temperature must be between 0 and 60 °C.");
+        return;
+      }
+
+      const siteId = entrySite?.value || "Custom Sample";
+      const sourceType = entrySourceType?.value || "Borewell";
+      const dataSource = entryDataSource?.value || "MEASURED_FIELD";
+      const notes = (entryNotes?.value || "").trim();
+
+      if (btnSubmitEntry) btnSubmitEntry.disabled = true;
+      try {
+        if (siteId !== "Custom Sample") {
+          await api.createLog({
+            site_id: siteId,
+            source_type: sourceType,
+            raw_tds: rawTds,
+            post_tds: postTds,
+            raw_ph: ph,
+            post_ph: ph,
+            turbidity: turb,
+            hardness: hard,
+            chlorine: chl,
+            notes,
+            data_source: dataSource,
+          });
+          await portalUI.refresh(siteId);
+        }
+
+        if (entryNotes) entryNotes.value = "";
+        closeEntryModal();
+        await applyUnifiedSample(
+          {
+            site_id: siteId,
+            source_type: sourceType,
+            raw_tds: rawTds,
+            post_tds: postTds,
+            raw_ph: ph,
+            post_ph: ph,
+            turbidity: turb,
+            hardness: hard,
+            chlorine: chl,
+            temp_c: tempC,
+            data_source: dataSource,
+          },
+          {
+            lock: true,
+            showBanner: true,
+            loadedLabel: siteId,
+            syncHardware: true,
+            redirectToOverview: true,
+            toastMsg: siteId === "Custom Sample"
+              ? "Custom sample loaded — displaying results across all views"
+              : "Water data logged — displaying results across all views",
+          }
+        );
+      } catch (err) {
+        showEntryError(err.message || "Failed to save water reading.");
+      } finally {
+        if (btnSubmitEntry) btnSubmitEntry.disabled = false;
+      }
+    });
+  }
+
+  window.addEventListener("hashchange", () => {
+    if (readGuideSiteFromHash()) {
+      tryApplyGuideDeepLink();
+    }
+  });
+
   const waterGuideUI = initWaterGuideUI({
     onTestInSimulator: (sample) => {
       simUI.loadSample(sample);
@@ -843,6 +1428,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "success"
       );
     },
+    onOpenEntryModal: (sample) => openEntryModal(sample),
   });
 
   // Start in Public View by default; validate any existing sessionStorage token cleanly
@@ -866,13 +1452,31 @@ document.addEventListener("DOMContentLoaded", () => {
   // Start initial fetches + singleton WebSocket stream
   syncDriftControls(false, false);
   router.start();
-  api.getHardwareStatus().then(handleTelemetryPacket).catch(() => {});
-  simUI.refresh();
-  maintUI.refresh();
-  portalUI.refresh();
+
+  const deepSiteParam = readGuideSiteFromHash();
+  const persisted = !deepSiteParam ? loadPersistedState() : null;
+  if (deepSiteParam) {
+    tryApplyGuideDeepLink();
+    maintUI.refresh();
+    portalUI.refresh();
+  } else if (persisted && persisted.userEnteredLock && persisted.activeSample) {
+    applyUnifiedSample(persisted.activeSample, {
+      lock: true,
+      showBanner: true,
+      loadedLabel: persisted.loadedDispenser || persisted.activeSample.site_id,
+      syncHardware: true,
+      redirectToOverview: false,
+    });
+    portalUI.refresh();
+  } else {
+    api.getHardwareStatus().then(handleTelemetryPacket).catch(() => {});
+    simUI.refresh();
+    maintUI.refresh();
+    portalUI.refresh();
+  }
 
   connectTelemetryStream({
-    onPacket: handleTelemetryPacket,
+    onPacket: (pkt) => handleTelemetryPacket(pkt, { fromWebSocket: true }),
     onState: (state) => {
       if (!connDot || !connLabel) return;
       if (state === "connecting") {

@@ -1,32 +1,32 @@
 /**
  * HydroGuard B16 — Hash Router & Smooth Page-to-Page Transition Controller
- * Routes: #/overview, #/hardware-twin, #/filtration-sim, #/maintenance, #/pg-portal, #/water-guide
+ * Routes: #/water-guide (default), #/overview, #/hardware-twin, #/filtration-sim, #/maintenance, #/pg-portal
  */
 
 export const ROUTES = {
+  "water-guide": {
+    viewId: "view-water-guide",
+    label: "01 Water & Nutrients Guide",
+  },
   overview: {
     viewId: "view-overview",
-    label: "01 Water Quality Overview",
+    label: "02 Water Quality Overview",
   },
   "hardware-twin": {
     viewId: "view-hardware-twin",
-    label: "02 Hardware Digital Twin",
+    label: "03 Hardware Digital Twin",
   },
   "filtration-sim": {
     viewId: "view-filtration-sim",
-    label: "03 Filtration Simulator",
+    label: "04 Filtration Simulator",
   },
   maintenance: {
     viewId: "view-maintenance",
-    label: "04 Maintenance & Waste",
+    label: "05 Maintenance Tracker",
   },
   "pg-portal": {
     viewId: "view-pg-portal",
-    label: "05 Logbook & QR Card",
-  },
-  "water-guide": {
-    viewId: "view-water-guide",
-    label: "06 Water & Nutrients Guide",
+    label: "06 PG Portal & Field Log",
   },
 };
 
@@ -43,7 +43,7 @@ export function createRouter({ onRouteChange }) {
 
   function resolveRouteFromHash() {
     const raw = (window.location.hash || "").replace(/^#\/?/, "").split("?")[0].trim();
-    return Object.prototype.hasOwnProperty.call(ROUTES, raw) ? raw : "overview";
+    return Object.prototype.hasOwnProperty.call(ROUTES, raw) ? raw : "water-guide";
   }
 
   function updatePill(routeKey) {

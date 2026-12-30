@@ -84,6 +84,7 @@ export function initSimulatorUI({ toast }) {
       uv_sterilizer: true,
       remineralizer: false,
     },
+    temp_c: 25.5,
     lastResult: null,
     chart: null,
   };
@@ -382,7 +383,7 @@ export function initSimulatorUI({ toast }) {
       turbidity: parseBoundedNumber(inTurb?.value, 3.2, 0, 200),
       hardness: parseBoundedNumber(inHard?.value, 460, 0, 5000),
       chlorine: parseBoundedNumber(inChl?.value, 0.05, 0, 20),
-      temp_c: 25.5,
+      temp_c: state.temp_c,
       stages: { ...state.stages },
       tds_controller_bypass_pct: parseBoundedNumber(inBypass?.value, 0, 0, 30),
     };
@@ -458,6 +459,9 @@ export function initSimulatorUI({ toast }) {
     }
     if (inChl && values.chlorine != null && Number.isFinite(Number(values.chlorine))) {
       inChl.value = String(Math.max(0, Math.min(5, Math.round(Number(values.chlorine) * 100) / 100)));
+    }
+    if (values.temp_c != null && Number.isFinite(Number(values.temp_c))) {
+      state.temp_c = Math.max(0, Math.min(60, Math.round(Number(values.temp_c) * 10) / 10));
     }
     if (presetSelect) presetSelect.value = "";
     runSimulation();

@@ -475,7 +475,7 @@ export function initHardwareTwin({ toast, onTelemetryOverride }) {
       .then((packet) => {
         if (seq !== configSeq) return;
         renderPacket(packet);
-        if (onTelemetryOverride) onTelemetryOverride(packet);
+        if (onTelemetryOverride) onTelemetryOverride(packet, { releaseEnteredLock: true });
       })
       .catch((err) => toast(`Hardware config error: ${err.message}`, "error"));
   }
@@ -577,7 +577,7 @@ export function initHardwareTwin({ toast, onTelemetryOverride }) {
     api.configHardware({ actuator_command: "X", manual_values: values })
       .then((p) => {
         renderPacket(p);
-        if (onTelemetryOverride) onTelemetryOverride(p);
+        if (onTelemetryOverride) onTelemetryOverride(p, { releaseEnteredLock: true });
         toast(msg, "success");
       })
       .catch((err) => toast(err.message, "error"));

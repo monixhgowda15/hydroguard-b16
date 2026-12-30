@@ -37,6 +37,16 @@
       <nav class="sidebar-nav" id="sidebar-nav">
         <div class="nav-active-pill" id="nav-active-pill" aria-hidden="true"></div>
 
+        <a href="#/water-guide" class="nav-link" data-route="water-guide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <path d="M12 7.5c0 0-3 3.2-3 5a3 3 0 0 0 6 0c0-1.8-3-5-3-5z"></path>
+          </svg>
+          <span>Water &amp; Nutrients Guide</span>
+          <span class="nav-step">01</span>
+        </a>
+
         <a href="#/overview" class="nav-link" data-route="overview">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1"></rect>
@@ -45,7 +55,7 @@
             <rect x="3" y="14" width="7" height="7" rx="1"></rect>
           </svg>
           <span>Water Quality Overview</span>
-          <span class="nav-step">01</span>
+          <span class="nav-step">02</span>
         </a>
 
         <a href="#/hardware-twin" class="nav-link" data-route="hardware-twin">
@@ -55,7 +65,7 @@
             <rect x="9.5" y="9.5" width="5" height="5" rx="0.5"></rect>
           </svg>
           <span>Hardware Digital Twin</span>
-          <span class="nav-step">02</span>
+          <span class="nav-step">03</span>
         </a>
 
         <a href="#/filtration-sim" class="nav-link" data-route="filtration-sim">
@@ -63,15 +73,15 @@
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
           </svg>
           <span>Filtration Simulator</span>
-          <span class="nav-step">03</span>
+          <span class="nav-step">04</span>
         </a>
 
         <a href="#/maintenance" class="nav-link" data-route="maintenance">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
           </svg>
-          <span>Maintenance &amp; Waste</span>
-          <span class="nav-step">04</span>
+          <span>Maintenance Tracker</span>
+          <span class="nav-step">05</span>
         </a>
 
         <a href="#/pg-portal" class="nav-link" data-route="pg-portal">
@@ -81,17 +91,7 @@
             <rect x="3" y="14" width="7" height="7"></rect>
             <path d="M14 14h3v3h-3zM18 14h3v3h-3zM14 18h3v3h-3zM19 19h2v2h-2z"></path>
           </svg>
-          <span>Logbook &amp; QR Card</span>
-          <span class="nav-step">05</span>
-        </a>
-
-        <a href="#/water-guide" class="nav-link" data-route="water-guide">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            <path d="M12 7.5c0 0-3 3.2-3 5a3 3 0 0 0 6 0c0-1.8-3-5-3-5z"></path>
-          </svg>
-          <span>Water &amp; Nutrients Guide</span>
+          <span>PG Portal &amp; Field Log</span>
           <span class="nav-step">06</span>
         </a>
       </nav>
@@ -173,7 +173,7 @@
           <div class="breadcrumb">
             <span>HydroGuard B16</span>
             <span>/</span>
-            <span id="breadcrumb-current" class="crumb-current">01 Water Quality Overview</span>
+            <span id="breadcrumb-current" class="crumb-current">01 Water &amp; Nutrients Guide</span>
           </div>
           <div class="row-gap">
             <span id="global-source-badge" class="badge badge-sim">
@@ -201,6 +201,15 @@
           </div>
 
           <div class="stack-md">
+            <!-- Active Entered-Data Lock Indicator -->
+            <div id="overview-entered-banner" class="entered-data-banner" hidden>
+              <div class="row-gap">
+                <span class="badge badge-measured">SHOWING ENTERED DATA</span>
+                <span id="overview-entered-text" class="entered-data-text">Displaying your submitted water reading across all 6 views.</span>
+              </div>
+              <button type="button" id="btn-reset-entered" class="btn btn-sm">Reset to Preset</button>
+            </div>
+
             <!-- Verdict & Mineral Balance Alert Callout -->
             <div id="overview-callout" class="callout callout-safe">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -380,7 +389,10 @@
           </div>
 
           <div class="page-flow-footer">
-            <span class="muted">Step 1 of 6 &middot; Executive Telemetry Overview</span>
+            <a href="#/water-guide" class="btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+              <span>Previous: Water &amp; Nutrients Guide</span>
+            </a>
             <a href="#/hardware-twin" class="btn btn-navy">
               <span>Next Step: Hardware Digital Twin</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
@@ -535,7 +547,7 @@
           <div class="page-flow-footer">
             <a href="#/overview" class="btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-              <span>Previous: Overview</span>
+              <span>Previous: Water Quality Overview</span>
             </a>
             <a href="#/filtration-sim" class="btn btn-navy">
               <span>Next Step: Filtration Simulator</span>
@@ -708,7 +720,7 @@
               <span>Previous: Hardware Digital Twin</span>
             </a>
             <a href="#/maintenance" class="btn btn-navy">
-              <span>Next Step: Maintenance &amp; Waste</span>
+              <span>Next Step: Maintenance Tracker</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </a>
           </div>
@@ -847,7 +859,7 @@
               <span>Previous: Filtration Simulator</span>
             </a>
             <a href="#/pg-portal" class="btn btn-navy">
-              <span>Next Step: Logbook &amp; QR Card</span>
+              <span>Next Step: PG Portal &amp; Field Log</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </a>
           </div>
@@ -938,8 +950,8 @@
                     <input id="log-notes" type="text" class="form-control" placeholder="e.g., Measured with calibrated handheld TDS meter after morning flush" />
                   </div>
                   <div class="row-between" style="margin-top: 4px;">
-                    <span class="muted">1BCP308 Rule: Never mix MEASURED_FIELD and SIMULATED_ESTIMATED averages.</span>
-                    <button type="submit" class="btn btn-primary">Save Log Entry</button>
+                    <span class="muted">1BCP308 Rule: Never mix MEASURED_FIELD and SIMULATED_ESTIMATED averages. Submitting displays results across all 6 views.</span>
+                    <button type="submit" class="btn btn-primary">Save &amp; Analyze Reading</button>
                   </div>
                 </form>
               </div>
@@ -1071,7 +1083,8 @@
                     <div class="qr-code-frame" id="qr-svg-container" aria-label="QR code linking to site status"></div>
                     <div class="stack-sm" style="gap: 4px;">
                       <div style="font-weight: 700; font-size: 0.8rem; color: var(--color-navy);">Scan for Live BIS Compliance</div>
-                      <div class="muted" style="font-size: 0.72rem;" id="qr-card-url">http://localhost:8000/#/pg-portal</div>
+                      <div class="muted" style="font-size: 0.72rem;" id="qr-card-url">https://hydroguard-b16.onrender.com/#/water-guide</div>
+                      <div class="qr-scan-caption" id="qr-scan-caption">Scans to Water &amp; Nutrients Guide (Page 1)</div>
                       <div class="mono" style="font-size: 0.66rem; color: var(--color-text-muted);" id="qr-card-note">BIS IS 10500:2012 &middot; 1BCP308 Batch B16</div>
                     </div>
                   </div>
@@ -1086,7 +1099,7 @@
                     <line x1="12" y1="8" x2="12.01" y2="8"></line>
                   </svg>
                 </span>
-                <span>New to TDS, pH, or minerals? <strong>Read the Water &amp; Nutrients Guide &rarr;</strong></span>
+                <span>New to TDS, pH, or minerals? <strong>Open Water &amp; Nutrients Guide (Page 1) &rarr;</strong></span>
               </a>
             </div>
           </div>
@@ -1094,17 +1107,17 @@
           <div class="page-flow-footer">
             <a href="#/maintenance" class="btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-              <span>Previous: Maintenance &amp; Waste</span>
+              <span>Previous: Maintenance Tracker</span>
             </a>
             <a href="#/water-guide" class="btn btn-navy">
-              <span>Next Step: Water &amp; Nutrients Guide</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+              <span>Return to Water &amp; Nutrients Guide</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
             </a>
           </div>
         </section>
 
         <!-- ================================================================
-             VIEW 6: WATER & NUTRIENTS GUIDE (PUBLIC EDUCATIONAL PAGE)
+             VIEW 1: WATER & NUTRIENTS GUIDE (DEFAULT LANDING PAGE)
              ================================================================ -->
         <section id="view-water-guide" class="page-view" aria-labelledby="title-water-guide">
           <div class="page-header">
@@ -1115,6 +1128,10 @@
             <div class="row-gap">
               <span class="badge badge-neutral">BIS IS 10500:2012</span>
               <span class="badge badge-safe">PUBLIC GUIDE</span>
+              <button type="button" id="btn-guide-enter-data" class="btn btn-primary btn-sm btn-enter-data">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Enter Your Water Reading</span>
+              </button>
             </div>
           </div>
 
@@ -1123,12 +1140,15 @@
             <div id="guide-translator" class="guide-translator tone-safe" role="status" aria-live="polite">
               <div class="guide-translator-top">
                 <div class="guide-translator-heading">
-                  <span class="guide-translator-kicker">Plain-English Live Water Translator</span>
+                  <div class="row-gap">
+                    <span class="guide-translator-kicker">Plain-English Live Water Translator</span>
+                    <span id="guide-dispenser-pill" class="guide-dispenser-pill" hidden></span>
+                  </div>
                   <h2 id="guide-translator-headline" class="guide-translator-title">Reading active water sample...</h2>
                 </div>
                 <div class="row-gap">
                   <span id="guide-source-badge" class="badge badge-sim" data-source="SIMULATED_ESTIMATED">SIMULATED / ESTIMATED</span>
-                  <button type="button" id="btn-guide-test-sim" class="btn btn-primary btn-sm">
+                  <button type="button" id="btn-guide-test-sim" class="btn btn-sm">
                     <span>Test This Water in Filtration Sim &rarr;</span>
                   </button>
                 </div>
@@ -1226,13 +1246,10 @@
           </div>
 
           <div class="page-flow-footer">
-            <a href="#/pg-portal" class="btn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-              <span>Previous: Logbook &amp; QR Card</span>
-            </a>
+            <span class="muted">Step 1 of 6 &middot; Water &amp; Nutrients Guide</span>
             <a href="#/overview" class="btn btn-navy">
-              <span>Return to Overview</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+              <span>Next Step: Water Quality Overview</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </a>
           </div>
         </section>
@@ -1395,6 +1412,102 @@
           <button type="button" class="btn btn-sm btn-danger" id="btn-confirm-delete-site">Delete Site</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Public Quick Water Data Entry Modal -->
+  <div id="water-entry-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="water-entry-modal-title">
+    <div class="modal-dialog modal-dialog-form">
+      <div class="modal-header">
+        <div>
+          <strong id="water-entry-modal-title" style="font-size: 0.92rem;">Enter Your Water Reading</strong>
+          <div class="mono" style="font-size: 0.68rem; color: #9FD9E3;">Available to Public &amp; Admin &middot; Redirects to Overview and syncs all 6 pages</div>
+        </div>
+        <button type="button" class="btn-console" id="btn-close-entry-modal">Close</button>
+      </div>
+      <form id="water-entry-form" novalidate>
+        <div class="modal-form-body stack-sm">
+          <div id="entry-form-error" class="modal-error-banner" hidden></div>
+
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label for="entry-site">Site / Source *</label>
+              <select id="entry-site" class="form-control" required>
+                <option value="PG-1 (V.V. Puram)">PG-1 (V.V. Puram)</option>
+                <option value="PG-2 (V.V. Puram)">PG-2 (V.V. Puram)</option>
+                <option value="Campus Floor 2">Campus Floor 2</option>
+                <option value="Custom Sample">Custom Sample (Preview Only)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="entry-source-type">Water Source Type *</label>
+              <select id="entry-source-type" class="form-control" required>
+                <option value="Cauvery">Cauvery</option>
+                <option value="Borewell">Borewell</option>
+                <option value="Tanker">Tanker</option>
+                <option value="RO Output">RO Output</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="entry-data-source">Data Source Tag *</label>
+              <select id="entry-data-source" class="form-control" required>
+                <option value="MEASURED_FIELD">MEASURED_FIELD (Actual Test)</option>
+                <option value="SIMULATED_ESTIMATED">SIMULATED_ESTIMATED (Demo)</option>
+              </select>
+            </div>
+          </div>
+
+          <span id="entry-site-hint" class="hint-text">Registered PG/campus selections are saved to SQLite via POST /api/logs. Selecting Custom Sample previews across all 6 views without modifying PG logs.</span>
+
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label for="entry-raw-tds">Raw TDS (mg/L) *</label>
+              <input id="entry-raw-tds" type="number" class="form-control mono" min="0" max="10000" step="any" required value="780" />
+            </div>
+            <div class="form-field">
+              <label for="entry-post-tds">Purified / Tested TDS (mg/L)</label>
+              <input id="entry-post-tds" type="number" class="form-control mono" min="0" max="10000" step="any" placeholder="Optional (uses Raw TDS)" />
+            </div>
+            <div class="form-field">
+              <label for="entry-ph">pH (0–14) *</label>
+              <input id="entry-ph" type="number" class="form-control mono" min="0" max="14" step="0.01" required value="7.30" />
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label for="entry-turb">Turbidity (NTU) *</label>
+              <input id="entry-turb" type="number" class="form-control mono" min="0" max="200" step="0.01" required value="0.8" />
+            </div>
+            <div class="form-field">
+              <label for="entry-hard">Total Hardness (mg/L) *</label>
+              <input id="entry-hard" type="number" class="form-control mono" min="0" max="5000" step="any" required value="120" />
+            </div>
+            <div class="form-field">
+              <label for="entry-chl">Free Residual Chlorine (mg/L) *</label>
+              <input id="entry-chl" type="number" class="form-control mono" min="0" max="20" step="0.01" required value="0.30" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="entry-temp">Water Temp (&deg;C) *</label>
+              <input id="entry-temp" type="number" class="form-control mono" min="0" max="60" step="0.1" required value="25.0" />
+            </div>
+            <div class="form-field">
+              <label for="entry-notes">Notes (anonymised, no names)</label>
+              <input id="entry-notes" type="text" class="form-control" maxlength="500" placeholder="e.g., Handheld TDS meter test at dispenser tap" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span class="hint-text">Locked per tab so other cloud visitors cannot overwrite your numbers.</span>
+          <div class="row-gap">
+            <button type="button" class="btn btn-sm" id="btn-cancel-entry-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-entry">Analyze Across All Views</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 

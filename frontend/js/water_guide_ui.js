@@ -417,16 +417,18 @@ function buildPlainEnglishSummary(sample) {
 // Module Initializer
 // ---------------------------------------------------------------------------
 
-export function initWaterGuideUI({ onTestInSimulator } = {}) {
+export function initWaterGuideUI({ onTestInSimulator, onOpenEntryModal } = {}) {
   const translatorBox = document.getElementById("guide-translator");
   const translatorHeadline = document.getElementById("guide-translator-headline");
   const translatorText = document.getElementById("guide-translator-text");
   const translatorSourceBadge = document.getElementById("guide-source-badge");
+  const dispenserPill = document.getElementById("guide-dispenser-pill");
   const chipTds = document.getElementById("guide-chip-tds");
   const chipPh = document.getElementById("guide-chip-ph");
   const chipTurb = document.getElementById("guide-chip-turb");
   const chipTemp = document.getElementById("guide-chip-temp");
   const btnTestSim = document.getElementById("btn-guide-test-sim");
+  const btnEnterData = document.getElementById("btn-guide-enter-data");
 
   const tabsContainer = document.getElementById("guide-category-tabs");
   const secMinerals = document.getElementById("guide-sec-minerals");
@@ -715,9 +717,28 @@ export function initWaterGuideUI({ onTestInSimulator } = {}) {
           turbidity: activeSample.turbidity,
           hardness: activeSample.hardness,
           chlorine: activeSample.chlorine,
+          temp_c: activeSample.temp_c,
         });
       }
     });
+  }
+
+  if (btnEnterData) {
+    btnEnterData.addEventListener("click", () => {
+      if (onOpenEntryModal) onOpenEntryModal(activeSample);
+    });
+  }
+
+  function setLoadedDispenser(label) {
+    if (!dispenserPill) return;
+    const clean = (label || "").trim();
+    if (!clean) {
+      dispenserPill.hidden = true;
+      dispenserPill.textContent = "";
+      return;
+    }
+    dispenserPill.textContent = `Loaded Dispenser: ${clean}`;
+    dispenserPill.hidden = false;
   }
 
   // ---- Telemetry Packet Updater (Updates text & marker positions only) ----
@@ -809,5 +830,6 @@ export function initWaterGuideUI({ onTestInSimulator } = {}) {
 
   return {
     updateFromTelemetry,
+    setLoadedDispenser,
   };
 }
