@@ -162,16 +162,23 @@ body:not(.is-admin) .admin-only {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
   height: 40px;
-  padding: 0 var(--space-3);
+  padding: 0 10px;
   border-radius: var(--radius-md);
   color: var(--color-navy-muted);
   text-decoration: none;
   font-weight: 500;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   border: 1px solid transparent;
   transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.nav-link > span:not(.nav-step) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .nav-link:hover {

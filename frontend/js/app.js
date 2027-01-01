@@ -17,6 +17,8 @@ import { initHardwareTwin } from "./hardware_twin.js";
 import { initSimulatorUI } from "./simulator_ui.js";
 import { initMaintenanceUI, initPgPortalUI } from "./maintenance_ui.js";
 import { initWaterGuideUI } from "./water_guide_ui.js";
+import { initTestingGuideUI } from "./testing_guide_ui.js";
+import { initSurveyUI } from "./survey_ui.js";
 
 const OVERVIEW_SCENARIOS = [
   {
@@ -979,7 +981,10 @@ document.addEventListener("DOMContentLoaded", () => {
       },
     });
 
-    // Page 4: Filtration Simulator (raw source water feed)
+    // Page 2: Water Testing & Authority Guide (diagnostic banner + complaint template)
+    testingGuideUI.updateFromSample(unified);
+
+    // Page 5: Filtration Simulator (raw source water feed)
     simUI.loadSample({
       tds: unified.raw_tds,
       ph: unified.raw_ph,
@@ -989,7 +994,7 @@ document.addEventListener("DOMContentLoaded", () => {
       temp_c: unified.temp_c,
     });
 
-    // Page 5: Maintenance Tracker
+    // Page 6: Maintenance Tracker
     maintUI.syncEnteredSample({
       raw_tds: unified.raw_tds,
       tds: unified.tds,
@@ -998,7 +1003,7 @@ document.addEventListener("DOMContentLoaded", () => {
       source_type: unified.source_type,
     });
 
-    // Page 2: Overview trend point + authoritative /api/analyze breakdown
+    // Page 3: Overview trend point + authoritative /api/analyze breakdown
     const nowLabel = new Date().toTimeString().slice(0, 8);
     trend.pushPoint(nowLabel, unified.tds, unified.ph);
     lastAnalysisKey = `${unified.data_source}|${unified.tds}|${unified.ph}|${unified.turbidity}|${unified.hardness}|${unified.chlorine}|${unified.temp_c}`;
@@ -1015,7 +1020,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .then((analysis) => { if (mySeq === analyzeSeq) renderAnalysisIntoOverview(analysis); })
       .catch(() => {});
 
-    // Page 3: Sync backend Hardware Digital Twin (locked, zero drift) for exact ADC/LCD/LED/Relay packet
+    // Page 4: Sync backend Hardware Digital Twin (locked, zero drift) for exact ADC/LCD/LED/Relay packet
     if (syncHardware) {
       try {
         const pkt = await api.configHardware({
@@ -1103,6 +1108,7 @@ document.addEventListener("DOMContentLoaded", () => {
       source_type: state.activeSample?.source_type || "Live Telemetry",
       data_source: packet.data_source,
     };
+    testingGuideUI.updateFromSample(state.activeSample);
 
     const nowLabel = new Date().toTimeString().slice(0, 8);
     if (r.tds != null && r.ph != null) {
@@ -1285,6 +1291,16 @@ document.addEventListener("DOMContentLoaded", () => {
         maintUI.refresh();
       } else if (routeKey === "pg-portal") {
         portalUI.refresh();
+      } else if (routeKey === "testing-guide") {
+        testingGuideUI.refresh();
+      } else if (routeKey === "survey-insights") {
+        surveyUI.load().then(() => {
+          if (router.getActiveRoute() === "survey-insights") surveyUI.resizeCharts();
+        });
+        routeResizeTimer = window.setTimeout(() => {
+          routeResizeTimer = null;
+          if (router.getActiveRoute() === "survey-insights") surveyUI.resizeCharts();
+        }, 160);
       } else if (routeKey === "water-guide") {
         // Pure client-side view driven by existing singleton WebSocket packet
       }
@@ -1464,6 +1480,21 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     onOpenEntryModal: (sample) => openEntryModal(sample),
   });
+
+  const testingGuideUI = initTestingGuideUI({
+    toast,
+    onOpenEntryModal: (sample) => openEntryModal(sample),
+    onSimulateFix: (sample) => {
+      simUI.loadSample(sample);
+      router.navigate("filtration-sim");
+      toast(
+        `Loaded active sample into Filtration Simulator (TDS ${Number(sample.tds ?? 0).toFixed(1)} mg/L · pH ${Number(sample.ph ?? 0).toFixed(2)}).`,
+        "success"
+      );
+    },
+  });
+
+  const surveyUI = initSurveyUI({ toast });
 
   // Start in Public View by default; validate any existing sessionStorage token cleanly
   applyAdminState(false);

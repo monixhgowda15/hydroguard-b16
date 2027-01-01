@@ -1,6 +1,14 @@
 /**
  * HydroGuard B16 — Hash Router & Smooth Page-to-Page Transition Controller
- * Routes: #/water-guide (default), #/overview, #/hardware-twin, #/filtration-sim, #/maintenance, #/pg-portal
+ * Routes (8 pages):
+ *   01 #/water-guide (default & QR target)
+ *   02 #/testing-guide
+ *   03 #/overview (water-data submit redirect)
+ *   04 #/hardware-twin
+ *   05 #/filtration-sim
+ *   06 #/maintenance
+ *   07 #/pg-portal
+ *   08 #/survey-insights
  */
 
 export const ROUTES = {
@@ -8,25 +16,33 @@ export const ROUTES = {
     viewId: "view-water-guide",
     label: "01 Water & Nutrients Guide",
   },
+  "testing-guide": {
+    viewId: "view-testing-guide",
+    label: "02 Water Testing & Authority Guide",
+  },
   overview: {
     viewId: "view-overview",
-    label: "02 Water Quality Overview",
+    label: "03 Water Quality Overview",
   },
   "hardware-twin": {
     viewId: "view-hardware-twin",
-    label: "03 Hardware Digital Twin",
+    label: "04 Hardware Digital Twin",
   },
   "filtration-sim": {
     viewId: "view-filtration-sim",
-    label: "04 Filtration Simulator",
+    label: "05 Filtration Simulator",
   },
   maintenance: {
     viewId: "view-maintenance",
-    label: "05 Maintenance Tracker",
+    label: "06 Maintenance Tracker",
   },
   "pg-portal": {
     viewId: "view-pg-portal",
-    label: "06 PG Portal & Field Log",
+    label: "07 PG Portal & Field Log",
+  },
+  "survey-insights": {
+    viewId: "view-survey-insights",
+    label: "08 Field Survey Insights",
   },
 };
 

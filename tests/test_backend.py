@@ -1051,6 +1051,72 @@ def test_public_custom_site_and_source_type_logging(client: TestClient):
         assert client.post("/api/logs", json=bad_payload).status_code == 422
 
 
+def test_survey_summary_public_measured_field_and_fallback(
+    client: TestClient, tmp_path: Path
+):
+    from backend.survey import get_survey_summary
+
+    # Public route requires no Admin token
+    resp = client.get("/api/survey/summary")
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert data["data_source"] == "MEASURED_FIELD"
+    assert data["anonymised"] is True
+    assert data["source_mode"] == "csv_file"
+    assert data["total_raw_rows"] == 42
+    assert data["blank_rows_excluded"] == 1
+    assert data["valid_responses"] == 41
+    assert data["q2_answered"] == 40
+    assert data["q2_skipped"] == 1
+    assert data["collection_window"] == "29–30 Dec 2026"
+
+    # Q1 counts
+    q1 = {item["label"]: item["count"] for item in data["q1_primary_source"]["items"]}
+    assert q1["PG's installed RO/UV water purifier"] == 29
+    assert q1["20L water cans provided by the PG"] == 4
+    assert q1["Self-purchased bottled water or personal 20L cans"] == 4
+    assert q1["Direct tap / boiled tap water"] == 4
+
+    # Q2 counts & overlap-aware derived metrics
+    q2_sec = data["q2_observed_issues"]
+    q2 = {item["label"]: item["count"] for item in q2_sec["items"]}
+    assert q2["Unusual taste (flat, salty, metallic, or bitter)"] == 16
+    assert q2["Foul smell or chlorine odour"] == 10
+    assert q2["Cloudiness / visible particles / white deposits in bottles"] == 9
+    assert q2["No issues noticed"] == 9
+    assert q2_sec["respondents_with_any_issue"] == 32
+    assert q2_sec["respondents_no_issues_only"] == 8
+    assert q2_sec["overlap_count"] == 1
+
+    # Q4 & Q5 derived metrics
+    assert data["q4_health_impact"]["any_suspected_health_impact"] == 28
+    assert data["q5_qr_acceptance"]["positive_or_open_acceptance"] == 36
+
+    # RO/UV cross-tab insight
+    ro = data["ro_uv_subset"]
+    assert ro["ro_users_total"] == 29
+    assert ro["ro_users_q2_answered"] == 28
+    assert ro["ro_users_noticing_issues"] == 22
+    assert ro["ro_users_suspected_health_impact"] == 18
+
+    # Zero raw rows / timestamps / email addresses leaked
+    raw_text = resp.text
+    assert "GMT+5:30" not in raw_text
+    assert "@" not in raw_text
+
+    # Missing CSV falls back seamlessly to verified snapshot with identical figures
+    fallback = get_survey_summary(tmp_path / "does_not_exist.csv")
+    assert fallback["source_mode"] == "verified_fallback"
+    assert fallback["data_source"] == "MEASURED_FIELD"
+    assert fallback["valid_responses"] == 41
+    assert fallback["blank_rows_excluded"] == 1
+    assert fallback["q2_observed_issues"]["respondents_with_any_issue"] == 32
+    assert fallback["q4_health_impact"]["any_suspected_health_impact"] == 28
+    assert fallback["q5_qr_acceptance"]["positive_or_open_acceptance"] == 36
+    assert fallback["ro_uv_subset"] == ro
+
+
 def test_arduino_reference_sketch_contract():
     sketch = Path(__file__).resolve().parent.parent / "arduino" / "hydroguard_node.ino"
     assert sketch.is_file()

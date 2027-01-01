@@ -72,6 +72,7 @@ export const api = {
   getHealth: () => request("/api/health"),
   getPresets: () => request("/api/presets"),
   getFirmware: () => request("/api/firmware"),
+  getSurveySummary: () => request("/api/survey/summary"),
 
   adminLogin: (pin) =>
     request("/api/admin/login", {

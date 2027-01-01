@@ -490,3 +490,72 @@ class AdminStatusResponse(BaseModel):
 class AdminLogoutResponse(BaseModel):
     authenticated: bool = False
     role: Literal["PUBLIC"] = "PUBLIC"
+
+
+# ---------------------------------------------------------------------------
+# Anonymised PG Resident Field Survey Summary (1BCP308 MEASURED_FIELD)
+# ---------------------------------------------------------------------------
+
+
+class SurveyOptionStat(BaseModel):
+    label: str
+    count: int = Field(..., ge=0)
+    pct: float = Field(..., ge=0.0, le=100.0)
+
+
+class SurveyQuestionSummary(BaseModel):
+    question_id: str
+    title: str
+    prompt: str
+    denominator: int = Field(..., ge=0)
+    multi_select: bool = False
+    items: list[SurveyOptionStat]
+
+
+class SurveyQ2Summary(SurveyQuestionSummary):
+    skipped: int = Field(..., ge=0)
+    respondents_with_any_issue: int = Field(..., ge=0)
+    respondents_with_any_issue_pct: float = Field(..., ge=0.0, le=100.0)
+    respondents_no_issues_only: int = Field(..., ge=0)
+    respondents_no_issues_only_pct: float = Field(..., ge=0.0, le=100.0)
+    overlap_count: int = Field(..., ge=0)
+    overlap_note: str
+
+
+class SurveyQ4Summary(SurveyQuestionSummary):
+    any_suspected_health_impact: int = Field(..., ge=0)
+    any_suspected_health_impact_pct: float = Field(..., ge=0.0, le=100.0)
+
+
+class SurveyQ5Summary(SurveyQuestionSummary):
+    positive_or_open_acceptance: int = Field(..., ge=0)
+    positive_or_open_acceptance_pct: float = Field(..., ge=0.0, le=100.0)
+
+
+class SurveyRoSubset(BaseModel):
+    ro_users_total: int = Field(..., ge=0)
+    ro_users_pct: float = Field(..., ge=0.0, le=100.0)
+    ro_users_q2_answered: int = Field(..., ge=0)
+    ro_users_noticing_issues: int = Field(..., ge=0)
+    ro_users_noticing_issues_pct: float = Field(..., ge=0.0, le=100.0)
+    ro_users_suspected_health_impact: int = Field(..., ge=0)
+    ro_users_suspected_health_impact_pct: float = Field(..., ge=0.0, le=100.0)
+
+
+class SurveySummaryResponse(BaseModel):
+    data_source: Literal["MEASURED_FIELD"] = "MEASURED_FIELD"
+    source_mode: Literal["csv_file", "verified_fallback"]
+    anonymised: bool = True
+    survey_instrument: str
+    collection_window: str
+    total_raw_rows: int = Field(..., ge=0)
+    blank_rows_excluded: int = Field(..., ge=0)
+    valid_responses: int = Field(..., ge=0)
+    q2_answered: int = Field(..., ge=0)
+    q2_skipped: int = Field(..., ge=0)
+    q1_primary_source: SurveyQuestionSummary
+    q2_observed_issues: SurveyQ2Summary
+    q3_issue_timing: SurveyQuestionSummary
+    q4_health_impact: SurveyQ4Summary
+    q5_qr_acceptance: SurveyQ5Summary
+    ro_uv_subset: SurveyRoSubset

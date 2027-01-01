@@ -59,11 +59,13 @@ from backend.models import (
     SiteListResponse,
     SiteRecord,
     SiteUpdateRequest,
+    SurveySummaryResponse,
     WaterAnalysisResponse,
     WaterSampleInput,
 )
 from backend.simulator import WATER_PRESETS, estimate_maintenance, simulate_filtration
 from backend.standards import ALLOWED_SITE_IDS, analyze_water
+from backend.survey import get_survey_summary
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -157,6 +159,12 @@ async def get_water_presets() -> dict:
         "data_source": "SIMULATED_ESTIMATED",
         "presets": WATER_PRESETS,
     }
+
+
+@app.get("/api/survey/summary", response_model=SurveySummaryResponse)
+async def api_survey_summary() -> dict:
+    """Return anonymised PG resident field survey aggregates (PUBLIC, MEASURED_FIELD)."""
+    return get_survey_summary()
 
 
 @app.get("/api/firmware")
