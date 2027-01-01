@@ -927,7 +927,74 @@ export function initWaterGuideUI({ onTestInSimulator, onOpenEntryModal, onOpenRe
       if (lowTxt) lowTxt.textContent = tr.tooLow;
       if (idealTxt) idealTxt.textContent = tr.ideal;
       if (highTxt) highTxt.textContent = tr.tooHigh;
+      const noteNode = ref.card.querySelector(".param-note");
+      if (noteNode && tr.note) noteNode.textContent = tr.note;
+      const probeKicker = ref.card.querySelector(".param-probe-kicker");
+      if (probeKicker && pack.probeKicker) probeKicker.textContent = pack.probeKicker;
     });
+
+    // Update 5 Essential Mineral cards (keep chemical ion badges Ca²⁺/Mg²⁺/HCO₃⁻/Na⁺/K⁺/F⁻ intact)
+    if (mineralGrid) {
+      mineralGrid.querySelectorAll(".mineral-card").forEach((card, idx) => {
+        const meta = ESSENTIAL_MINERALS[idx];
+        const tr = meta && pack.minerals[meta.key];
+        if (!tr) return;
+        const nameEl = card.querySelector(".mineral-name");
+        const subEl = card.querySelector(".mineral-subtitle");
+        const rowLabels = card.querySelectorAll(".mineral-row-label");
+        const rowTexts = card.querySelectorAll(".mineral-row-text");
+        const ctxLabel = card.querySelector(".mineral-context-label");
+        const ctxVal = card.querySelector(".mineral-context-val");
+        if (nameEl) nameEl.textContent = tr.title;
+        if (subEl) subEl.textContent = tr.subtitle;
+        if (rowLabels[0]) rowLabels[0].textContent = pack.mineralLabels.bodyRole;
+        if (rowLabels[1]) rowLabels[1].textContent = pack.mineralLabels.waterRole;
+        if (rowTexts[0]) rowTexts[0].textContent = tr.bodyRole;
+        if (rowTexts[1]) rowTexts[1].textContent = tr.waterRole;
+        if (ctxLabel) ctxLabel.textContent = pack.mineralLabels.healthyContext;
+        if (ctxVal) ctxVal.textContent = tr.contextTag;
+      });
+    }
+
+    // Update 5-row Filter Map table (STAGE 1–5 pills + all columns)
+    if (filterTbody) {
+      filterTbody.querySelectorAll("tr").forEach((trEl, idx) => {
+        const row = pack.filterRows[idx];
+        if (!row) return;
+        const tds = trEl.querySelectorAll("td");
+        if (tds[0]) {
+          const prob = tds[0].querySelector("strong");
+          const clue = tds[0].querySelector("div");
+          if (prob) prob.textContent = row.problem;
+          if (clue) clue.textContent = row.clue;
+        }
+        if (tds[1]) {
+          const badge = tds[1].querySelector(".badge");
+          const stageName = tds[1].querySelector(".guide-stage-cell > span:last-child");
+          if (badge) badge.textContent = row.badge;
+          if (stageName) stageName.textContent = row.stage;
+        }
+        if (tds[2]) tds[2].textContent = row.effect;
+        if (tds[3]) tds[3].textContent = row.note;
+      });
+    }
+
+    // Update 3 RO & Myth Check cards
+    if (mythGrid) {
+      mythGrid.querySelectorAll(".myth-card").forEach((card, idx) => {
+        const m = pack.myths[idx];
+        if (!m) return;
+        const tag = card.querySelector(".myth-card-top .badge");
+        const kMyth = card.querySelector(".myth-kicker.is-myth");
+        const kFact = card.querySelector(".myth-kicker.is-fact");
+        const tBlocks = card.querySelectorAll(".myth-text");
+        if (tag) tag.textContent = m.tag;
+        if (kMyth) kMyth.textContent = pack.mythLabels.myth;
+        if (kFact) kFact.textContent = pack.mythLabels.fact;
+        if (tBlocks[0]) tBlocks[0].textContent = m.myth;
+        if (tBlocks[1]) tBlocks[1].textContent = m.fact;
+      });
+    }
 
     // Update live translator headline & body for active language
     const summary = buildPlainEnglishSummary(activeSample);

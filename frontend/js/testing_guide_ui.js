@@ -569,6 +569,7 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
   const inpNotes = document.getElementById("comp-notes");
   const txtDraft = document.getElementById("comp-draft-text");
   const metaHint = document.getElementById("comp-recipient-hint");
+  const compLangNote = document.getElementById("comp-lang-note");
   const btnRefreshDraft = document.getElementById("btn-comp-refresh");
   const btnCopyDraft = document.getElementById("btn-comp-copy");
   const linkGmail = document.getElementById("btn-comp-gmail");
@@ -735,9 +736,10 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
             textContent: "Copy",
           });
           emailCopyBtn.addEventListener("click", async () => {
+            const pack = I18N.testingGuide[getLang()] || I18N.testingGuide.en;
             try {
               await copyTextToClipboard(auth.email);
-              flashCopiedLabel(emailCopyBtn, "Copied!", "Copy");
+              flashCopiedLabel(emailCopyBtn, pack.contactLabels.copied, pack.contactLabels.copy);
               if (toast) toast(`Copied ${auth.email}.`, "success");
             } catch {
               if (toast) toast("Copy failed — please copy the address manually.", "error");
@@ -992,7 +994,15 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
 
   function refreshComplaintDraft({ force = false } = {}) {
     const built = buildComplaintDraft(activeSample);
-    if (metaHint) metaHint.textContent = built.portalHint;
+    const lang = getLang();
+    const pack = I18N.testingGuide[lang] || I18N.testingGuide.en;
+    const recKey = selRecipient ? selRecipient.value : "BWSSB";
+    if (metaHint) {
+      metaHint.textContent =
+        lang === "kn" && pack.portalHints && pack.portalHints[recKey]
+          ? pack.portalHints[recKey]
+          : built.portalHint;
+    }
     if (txtDraft && (force || !userEditedDraft)) {
       txtDraft.value = built.body;
       userEditedDraft = false;
@@ -1048,12 +1058,13 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
     });
   }
 
-  if (btnCopyDraft && txtDraft) {
+    if (btnCopyDraft && txtDraft) {
     btnCopyDraft.addEventListener("click", async () => {
       const text = txtDraft.value || "";
+      const pack = I18N.testingGuide[getLang()] || I18N.testingGuide.en;
       try {
         await copyTextToClipboard(text);
-        flashCopiedLabel(btnCopyDraft, "Copied!", "Copy Complaint Text");
+        flashCopiedLabel(btnCopyDraft, pack.contactLabels.copied, pack.contactLabels.copyComplaint);
         if (toast) toast("Complaint letter copied to clipboard.", "success");
       } catch {
         if (toast) toast("Copy failed — please select text manually.", "error");
@@ -1103,46 +1114,98 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
     if (btnDiagSim) btnDiagSim.textContent = pack.simFixBtn;
     if (btnDiagWa) btnDiagWa.textContent = pack.waAlertBtn;
 
-    // 5-Step cards titles & concise summary on Kannada mode (full bullets restored on EN)
+    // 5-Step Lab Testing cards: full detailed bullets + timing pill + Step 5 CTA
     document.querySelectorAll("#testing-steps-grid .lab-step-card").forEach((card, idx) => {
       const t = card.querySelector(".lab-step-title");
       if (t && pack.stepTitles[idx]) t.textContent = pack.stepTitles[idx];
+      const metaBadge = card.querySelector(".lab-step-head > .badge");
+      if (metaBadge && pack.stepMeta[idx]) metaBadge.textContent = pack.stepMeta[idx];
+      const ctaBtn = card.querySelector(".lab-step-cta");
+      if (ctaBtn && pack.enterReadingCta) ctaBtn.textContent = pack.enterReadingCta;
       const list = card.querySelector(".lab-step-list");
       if (!list) return;
-      if (lang === "kn" && pack.stepSummaries[idx]) {
-        list.textContent = "";
-        list.appendChild(el("li", { textContent: pack.stepSummaries[idx] }));
-      } else if (lang === "en" && LAB_STEPS[idx]) {
-        list.textContent = "";
-        LAB_STEPS[idx].bullets.forEach((b) => {
-          list.appendChild(el("li", {}, [el("strong", { textContent: b.lead }), el("span", { textContent: b.text })]));
-        });
-      }
+      list.textContent = "";
+      const bulletSource = lang === "kn" && pack.stepBullets && pack.stepBullets[idx]
+        ? pack.stepBullets[idx]
+        : (LAB_STEPS[idx] ? LAB_STEPS[idx].bullets : []);
+      bulletSource.forEach((b) => {
+        list.appendChild(el("li", {}, [el("strong", { textContent: b.lead }), el("span", { textContent: b.text })]));
+      });
     });
 
-    // 6 Failure cards titles & concise summary on Kannada mode (full bullets restored on EN)
+    // 6 Failure-Scenario Action cards: badge + title + trigger + ALL actions + footer buttons
     document.querySelectorAll("#testing-failure-grid .failure-card").forEach((card, idx) => {
+      const sc = FAILURE_SCENARIOS[idx];
+      const badge = card.querySelector(".failure-card-head .badge");
+      if (badge && pack.failureBadges[idx]) badge.textContent = pack.failureBadges[idx];
       const t = card.querySelector(".failure-card-title");
       if (t && pack.failureTitles[idx]) t.textContent = pack.failureTitles[idx];
+      const trig = card.querySelector(".failure-card-trigger");
+      if (trig) {
+        trig.textContent = lang === "kn" && pack.failureTriggers && pack.failureTriggers[idx]
+          ? pack.failureTriggers[idx]
+          : (sc ? sc.trigger : "");
+      }
       const list = card.querySelector(".failure-action-list");
-      if (!list) return;
-      if (lang === "kn" && pack.failureSummaries[idx]) {
+      if (list) {
         list.textContent = "";
-        list.appendChild(el("li", { textContent: pack.failureSummaries[idx] }));
-      } else if (lang === "en" && FAILURE_SCENARIOS[idx]) {
-        list.textContent = "";
-        FAILURE_SCENARIOS[idx].actions.forEach((a) => list.appendChild(el("li", { textContent: a })));
+        const actions = lang === "kn" && pack.failureActions && pack.failureActions[idx]
+          ? pack.failureActions[idx]
+          : (sc ? sc.actions : []);
+        actions.forEach((a) => list.appendChild(el("li", { textContent: a })));
+      }
+      const footBtn = card.querySelector(".failure-card-foot button");
+      if (footBtn && sc) {
+        footBtn.textContent = sc.simHint ? pack.simFixBtn : pack.jumpAuthBtn;
       }
     });
 
-    // 4-Step escalation titles
+    // 4-Step Escalation Ladder: label + title + full text
     document.querySelectorAll("#testing-escalation-grid .escalation-card").forEach((card, idx) => {
+      const num = card.querySelector(".escalation-num");
+      if (num && pack.escLabels[idx]) num.textContent = pack.escLabels[idx];
       const t = card.querySelector(".escalation-title");
       if (t && pack.escTitles[idx]) t.textContent = pack.escTitles[idx];
+      const body = card.querySelector(".escalation-text");
+      if (body && ESCALATION_STEPS[idx]) {
+        body.textContent = lang === "kn" && pack.escTexts && pack.escTexts[idx]
+          ? pack.escTexts[idx]
+          : ESCALATION_STEPS[idx].text;
+      }
     });
 
-    // Authority card contact key labels
-    const keyMap = { Helpline: pack.contactLabels.helpline, Email: pack.contactLabels.email, Office: pack.contactLabels.office, Portal: pack.contactLabels.portal };
+    // 7 Authority Contact cards: role badge + When to Contact + helpline note + contact keys (acronyms/URLs stay Latin)
+    const keyMap = {
+      Helpline: pack.contactLabels.helpline,
+      Email: pack.contactLabels.email,
+      Office: pack.contactLabels.office,
+      Portal: pack.contactLabels.portal,
+    };
+    document.querySelectorAll("#testing-authority-grid .authority-card").forEach((card, idx) => {
+      const auth = AUTHORITIES[idx];
+      if (!auth) return;
+      const roleBadge = card.querySelector(".authority-card-head .badge");
+      if (roleBadge) {
+        roleBadge.textContent = lang === "kn" && pack.authRoles && pack.authRoles[idx]
+          ? pack.authRoles[idx]
+          : auth.role;
+      }
+      const whenEl = card.querySelector(".authority-when");
+      if (whenEl) {
+        whenEl.textContent = lang === "kn" && pack.authWhens && pack.authWhens[idx]
+          ? pack.authWhens[idx]
+          : auth.when;
+      }
+      if (auth.helplineNote) {
+        const noteSpan = card.querySelector(".auth-contact-val .muted");
+        if (noteSpan) {
+          const localized = lang === "kn" && pack.helplineNotes && pack.helplineNotes[auth.helplineNote]
+            ? pack.helplineNotes[auth.helplineNote]
+            : auth.helplineNote;
+          noteSpan.textContent = ` (${localized})`;
+        }
+      }
+    });
     document.querySelectorAll("#testing-authority-grid .auth-copy-btn").forEach((b) => {
       if (!b.classList.contains("is-copied")) b.textContent = pack.contactLabels.copy;
     });
@@ -1153,6 +1216,24 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
       k.dataset.origKey = orig;
       if (keyMap[orig]) k.textContent = keyMap[orig];
     });
+
+    // Complaint Generator Kannada note & localized recipient hint (draft body stays English!)
+    if (compLangNote) {
+      if (lang === "kn" && pack.complaintLangNote) {
+        compLangNote.textContent = pack.complaintLangNote;
+        compLangNote.hidden = false;
+      } else {
+        compLangNote.hidden = true;
+        compLangNote.textContent = "";
+      }
+    }
+    if (metaHint && selRecipient) {
+      const recKey = selRecipient.value;
+      const meta = RECIPIENT_META[recKey] || RECIPIENT_META.BWSSB;
+      metaHint.textContent = lang === "kn" && pack.portalHints && pack.portalHints[recKey]
+        ? pack.portalHints[recKey]
+        : meta.portalHint;
+    }
 
     // Force banner re-render in active language
     lastDiagKey = "";

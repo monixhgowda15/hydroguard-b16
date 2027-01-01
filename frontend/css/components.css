@@ -3406,3 +3406,34 @@ textarea.form-control {
     display: none;
   }
 }
+
+/* Kannada Script Wrapping & Readability Polish (Pages 1 & 2) */
+.comp-lang-note {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-navy);
+  line-height: 1.45;
+}
+
+body.lang-kn .guide-section-title,
+body.lang-kn .mineral-name,
+body.lang-kn .myth-text,
+body.lang-kn .lab-step-title,
+body.lang-kn .failure-card-title,
+body.lang-kn .escalation-title,
+body.lang-kn .authority-when {
+  line-height: 1.48;
+  overflow-wrap: break-word;
+}
+
+body.lang-kn .badge,
+body.lang-kn .guide-filter-table th,
+body.lang-kn .guide-filter-table td,
+body.lang-kn .mineral-context-val {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
