@@ -2564,6 +2564,45 @@ textarea.form-control {
   text-decoration: underline;
 }
 
+.auth-email-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.auth-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.auth-copy-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-navy);
+  background: var(--color-surface-muted);
+}
+
+.auth-copy-btn.is-copied,
+.btn-comp-copy.is-copied {
+  border-color: var(--color-safe-border);
+  background: var(--color-safe-bg);
+  color: var(--color-safe);
+}
+
 .auth-portal-links {
   display: flex;
   flex-wrap: wrap;
@@ -2596,6 +2635,14 @@ textarea.form-control {
   font-size: 0.77rem;
   line-height: 1.5;
   background: var(--color-surface-muted);
+}
+
+.comp-actions a.btn {
+  text-decoration: none;
+}
+
+.btn-comp-copy {
+  min-width: 156px;
 }
 
 /* ==========================================================================

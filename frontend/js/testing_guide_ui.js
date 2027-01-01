@@ -42,6 +42,50 @@ function createIcon(pathDefs, { size = 16 } = {}) {
   return svg;
 }
 
+function buildGmailComposeUrl({ to = "", subject = null, body = null } = {}) {
+  const params = new URLSearchParams({
+    view: "cm",
+    fs: "1",
+    to: to || "",
+  });
+  if (subject !== null) params.set("su", subject);
+  if (body !== null) params.set("body", body);
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "readonly");
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand("copy");
+  document.body.removeChild(ta);
+  if (!ok) throw new Error("Copy command failed");
+}
+
+const copiedTimers = new WeakMap();
+
+function flashCopiedLabel(btn, copiedText, originalText) {
+  if (!btn) return;
+  const prev = copiedTimers.get(btn);
+  if (prev) window.clearTimeout(prev);
+  btn.textContent = copiedText;
+  btn.classList.add("is-copied");
+  const timer = window.setTimeout(() => {
+    btn.textContent = originalText;
+    btn.classList.remove("is-copied");
+    copiedTimers.delete(btn);
+  }, 1800);
+  copiedTimers.set(btn, timer);
+}
+
 // ---------------------------------------------------------------------------
 // Section A: 5-Step Official Lab Testing Process
 // ---------------------------------------------------------------------------
@@ -370,7 +414,7 @@ const RECIPIENT_META = {
     label: "Greater Bengaluru Authority (GBA) Ward Office",
     toLine: "The Ward Health Officer / Assistant Engineer, Greater Bengaluru Authority (GBA)",
     email: "",
-    portalHint: "Portal backup: https://bbmp.gov.in | Helpline: 1533 (add ward office email if sending via mail app)",
+    portalHint: "No single public ward email listed — Gmail opens with 'To' blank, or copy & paste into WhatsApp or the official .gov.in portal (https://bbmp.gov.in | Helpline: 1533).",
     askLine: "inspect nearby stormwater/sewage drainage around the drinking water sump and initiate sanitation remediation.",
   },
   FSSAI: {
@@ -384,7 +428,7 @@ const RECIPIENT_META = {
     label: "PG Owner / Building Management",
     toLine: "PG Owner / Building Management",
     email: "",
-    portalHint: "Send via WhatsApp/Email to property management and request servicing within 48–72 hours.",
+    portalHint: "No email preset — Gmail opens with 'To' blank so you can enter your warden/owner's address, or copy & paste into WhatsApp (or an official .gov.in portal if escalating).",
     askLine: "service the Sediment/Carbon/RO cartridges, disinfect the sump and overhead tank, and share updated water quality verification within 48–72 hours.",
   },
 };
@@ -523,6 +567,7 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
   const metaHint = document.getElementById("comp-recipient-hint");
   const btnRefreshDraft = document.getElementById("btn-comp-refresh");
   const btnCopyDraft = document.getElementById("btn-comp-copy");
+  const linkGmail = document.getElementById("btn-comp-gmail");
   const linkMailto = document.getElementById("btn-comp-mailto");
 
   let activeSample = getCurrentSampleFallback();
@@ -678,15 +723,34 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
         }
 
         if (auth.email) {
+          const emailCopyBtn = el("button", {
+            type: "button",
+            className: "auth-copy-btn",
+            "aria-label": `Copy ${auth.email}`,
+            textContent: "Copy",
+          });
+          emailCopyBtn.addEventListener("click", async () => {
+            try {
+              await copyTextToClipboard(auth.email);
+              flashCopiedLabel(emailCopyBtn, "Copied!", "Copy");
+              if (toast) toast(`Copied ${auth.email}.`, "success");
+            } catch {
+              if (toast) toast("Copy failed — please copy the address manually.", "error");
+            }
+          });
           contactRows.push(
             el("div", { className: "auth-contact-row" }, [
               el("span", { className: "auth-contact-key mono", textContent: "Email" }),
-              el("div", { className: "auth-contact-val" }, [
+              el("div", { className: "auth-contact-val auth-email-row" }, [
                 el("a", {
                   className: "auth-link mono",
-                  href: `mailto:${auth.email}`,
+                  href: buildGmailComposeUrl({ to: auth.email }),
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                  title: `Compose email to ${auth.email} in Gmail Web`,
                   textContent: auth.email,
                 }),
+                emailCopyBtn,
               ]),
             ])
           );
@@ -878,12 +942,23 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
     };
   }
 
-  function updateMailtoHref(subject, body, email) {
-    if (!linkMailto) return;
+  function updateEmailLinks(subject, body, email) {
     const to = email || "";
-    const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    linkMailto.setAttribute("href", href);
-    linkMailto.textContent = to ? `Open in Email App (${to})` : "Open in Email App (mailto:)";
+    if (linkGmail) {
+      linkGmail.setAttribute("href", buildGmailComposeUrl({ to, subject, body }));
+      linkGmail.setAttribute(
+        "title",
+        to ? `Open pre-filled draft to ${to} in Gmail Web` : "Open pre-filled draft in Gmail Web (enter recipient manually)"
+      );
+    }
+    if (linkMailto) {
+      const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      linkMailto.setAttribute("href", href);
+      linkMailto.setAttribute(
+        "title",
+        to ? `Open draft to ${to} in your default mail app` : "Open draft in your default mail app"
+      );
+    }
   }
 
   function refreshComplaintDraft({ force = false } = {}) {
@@ -894,7 +969,7 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
       userEditedDraft = false;
     }
     const finalBody = txtDraft ? txtDraft.value : built.body;
-    updateMailtoHref(built.subject, finalBody, built.email);
+    updateEmailLinks(built.subject, finalBody, built.email);
   }
 
   // ---- Wire Jump Tabs (Scroll without altering hash route) ----
@@ -933,7 +1008,7 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
     txtDraft.addEventListener("input", () => {
       userEditedDraft = true;
       const built = buildComplaintDraft(activeSample);
-      updateMailtoHref(built.subject, txtDraft.value, built.email);
+      updateEmailLinks(built.subject, txtDraft.value, built.email);
     });
   }
 
@@ -948,12 +1023,8 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
     btnCopyDraft.addEventListener("click", async () => {
       const text = txtDraft.value || "";
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(text);
-        } else {
-          txtDraft.select();
-          document.execCommand("copy");
-        }
+        await copyTextToClipboard(text);
+        flashCopiedLabel(btnCopyDraft, "Copied!", "Copy Complaint Text");
         if (toast) toast("Complaint letter copied to clipboard.", "success");
       } catch {
         if (toast) toast("Copy failed — please select text manually.", "error");
