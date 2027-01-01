@@ -68,11 +68,39 @@ async function request(path, options = {}) {
   return resp.json();
 }
 
+export function buildWhatsAppUrl(message) {
+  return `https://wa.me/?text=${encodeURIComponent(String(message ?? ""))}`;
+}
+
 export const api = {
   getHealth: () => request("/api/health"),
   getPresets: () => request("/api/presets"),
   getFirmware: () => request("/api/firmware"),
   getSurveySummary: () => request("/api/survey/summary"),
+
+  getReports: ({ siteId = "" } = {}) => {
+    const params = new URLSearchParams();
+    if (siteId) params.set("site_id", siteId);
+    const qs = params.toString();
+    return request(`/api/reports${qs ? "?" + qs : ""}`);
+  },
+
+  createReport: (payload) =>
+    request("/api/reports", { method: "POST", body: JSON.stringify(payload) }),
+
+  verifyReport: (id) =>
+    request(`/api/reports/${encodeURIComponent(id)}/verify`, { method: "PATCH" }),
+
+  deleteReport: (id) =>
+    request(`/api/reports/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  submitFeedback: (payload) =>
+    request("/api/feedback", { method: "POST", body: JSON.stringify(payload) }),
+
+  getFeedbackSummary: () => request("/api/feedback/summary"),
+
+  deleteFeedback: (id) =>
+    request(`/api/feedback/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   adminLogin: (pin) =>
     request("/api/admin/login", {

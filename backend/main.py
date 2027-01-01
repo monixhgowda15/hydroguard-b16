@@ -27,14 +27,21 @@ from backend.auth import (
 from backend.database import (
     SiteConflictError,
     UnknownSiteError,
+    create_feedback,
     create_field_log,
     create_site,
+    create_symptom_report,
+    delete_feedback,
     delete_field_log,
     delete_site,
+    delete_symptom_report,
+    get_feedback_summary,
     init_db,
     list_field_logs,
     list_sites,
+    list_symptom_reports,
     update_site,
+    verify_symptom_report,
 )
 from backend.hardware_bridge import hardware_bridge
 from backend.models import (
@@ -43,6 +50,10 @@ from backend.models import (
     AdminLogoutResponse,
     AdminStatusResponse,
     DataSource,
+    FeedbackCreate,
+    FeedbackCreateResponse,
+    FeedbackDeleteResponse,
+    FeedbackSummaryResponse,
     FieldLogCreate,
     FieldLogDeleteResponse,
     FieldLogListResponse,
@@ -60,6 +71,10 @@ from backend.models import (
     SiteRecord,
     SiteUpdateRequest,
     SurveySummaryResponse,
+    SymptomReportCreate,
+    SymptomReportDeleteResponse,
+    SymptomReportListResponse,
+    SymptomReportRecord,
     WaterAnalysisResponse,
     WaterSampleInput,
 )
@@ -295,13 +310,93 @@ async def api_list_logs(
 
 
 @app.post("/api/logs", response_model=FieldLogRecord, status_code=201)
-async def api_create_log(payload: FieldLogCreate) -> dict:
+async def api_create_log(
+    payload: FieldLogCreate,
+    x_admin_token: Optional[str] = Header(default=None, alias="X-Admin-Token"),
+) -> dict:
     try:
-        return create_field_log(payload.model_dump())
+        data = payload.model_dump()
+        data["verification_tier"] = (
+            "TEAM_VERIFIED" if verify_admin_token(x_admin_token) else "RESIDENT_LOGGED"
+        )
+        return create_field_log(data)
     except UnknownSiteError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------------------
+# Resident Symptom / Issue Reports (CROWD_OBSERVATION)
+# ---------------------------------------------------------------------------
+
+
+@app.post("/api/reports", response_model=SymptomReportRecord, status_code=201)
+async def api_create_report(payload: SymptomReportCreate) -> dict:
+    """PUBLIC endpoint: non-meter crowd symptom reports kept separate from field_logs."""
+    try:
+        return create_symptom_report(payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/reports", response_model=SymptomReportListResponse)
+async def api_list_reports(
+    site_id: Optional[str] = Query(None, description="Filter by location label"),
+) -> dict:
+    return list_symptom_reports(site_id=site_id)
+
+
+@app.patch(
+    "/api/reports/{report_id}/verify",
+    response_model=SymptomReportRecord,
+    dependencies=[Depends(require_admin)],
+)
+async def api_verify_report(report_id: int) -> dict:
+    updated = verify_symptom_report(report_id)
+    if updated is None:
+        raise HTTPException(status_code=404, detail=f"Symptom report {report_id} not found.")
+    return updated
+
+
+@app.delete(
+    "/api/reports/{report_id}",
+    response_model=SymptomReportDeleteResponse,
+    dependencies=[Depends(require_admin)],
+)
+async def api_delete_report(report_id: int) -> dict:
+    deleted = delete_symptom_report(report_id)
+    if deleted is None:
+        raise HTTPException(status_code=404, detail=f"Symptom report {report_id} not found.")
+    return deleted
+
+
+# ---------------------------------------------------------------------------
+# Anonymous Community Feedback Micro-Poll (MEASURED_FIELD)
+# ---------------------------------------------------------------------------
+
+
+@app.post("/api/feedback", response_model=FeedbackCreateResponse, status_code=201)
+async def api_create_feedback(payload: FeedbackCreate) -> dict:
+    """PUBLIC endpoint: anonymous 2-question post-use community poll."""
+    return create_feedback(payload.model_dump())
+
+
+@app.get("/api/feedback/summary", response_model=FeedbackSummaryResponse)
+async def api_feedback_summary() -> dict:
+    return get_feedback_summary()
+
+
+@app.delete(
+    "/api/feedback/{feedback_id}",
+    response_model=FeedbackDeleteResponse,
+    dependencies=[Depends(require_admin)],
+)
+async def api_delete_feedback(feedback_id: int) -> dict:
+    deleted = delete_feedback(feedback_id)
+    if deleted is None:
+        raise HTTPException(status_code=404, detail=f"Feedback entry {feedback_id} not found.")
+    return deleted
 
 
 @app.delete(

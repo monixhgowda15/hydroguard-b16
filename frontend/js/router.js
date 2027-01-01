@@ -1,48 +1,58 @@
 /**
  * HydroGuard B16 — Hash Router & Smooth Page-to-Page Transition Controller
- * Routes (8 pages):
- *   01 #/water-guide (default & QR target)
- *   02 #/testing-guide
- *   03 #/overview (water-data submit redirect)
- *   04 #/hardware-twin
- *   05 #/filtration-sim
- *   06 #/maintenance
- *   07 #/pg-portal
- *   08 #/survey-insights
+ * Two-audience 8-page navigation (all original hash routes preserved unchanged):
+ *   COMMUNITY & RESIDENTS (body.route-resident):
+ *     01 #/water-guide (default & QR target)
+ *     02 #/testing-guide
+ *     03 #/pg-portal
+ *     04 #/survey-insights
+ *   ENGINEERING LAB (body.route-engineering):
+ *     05 #/overview (numeric water-reading submit redirect)
+ *     06 #/hardware-twin
+ *     07 #/filtration-sim
+ *     08 #/maintenance
  */
 
 export const ROUTES = {
   "water-guide": {
     viewId: "view-water-guide",
     label: "01 Water & Nutrients Guide",
+    audience: "resident",
   },
   "testing-guide": {
     viewId: "view-testing-guide",
     label: "02 Water Testing & Authority Guide",
-  },
-  overview: {
-    viewId: "view-overview",
-    label: "03 Water Quality Overview",
-  },
-  "hardware-twin": {
-    viewId: "view-hardware-twin",
-    label: "04 Hardware Digital Twin",
-  },
-  "filtration-sim": {
-    viewId: "view-filtration-sim",
-    label: "05 Filtration Simulator",
-  },
-  maintenance: {
-    viewId: "view-maintenance",
-    label: "06 Maintenance Tracker",
+    audience: "resident",
   },
   "pg-portal": {
     viewId: "view-pg-portal",
-    label: "07 PG Portal & Field Log",
+    label: "03 PG Transparency & Log",
+    audience: "resident",
   },
   "survey-insights": {
     viewId: "view-survey-insights",
-    label: "08 Field Survey Insights",
+    label: "04 Field Survey Insights",
+    audience: "resident",
+  },
+  overview: {
+    viewId: "view-overview",
+    label: "05 Water Quality Diagnostics",
+    audience: "engineering",
+  },
+  "hardware-twin": {
+    viewId: "view-hardware-twin",
+    label: "06 Hardware Digital Twin",
+    audience: "engineering",
+  },
+  "filtration-sim": {
+    viewId: "view-filtration-sim",
+    label: "07 Filtration Simulator",
+    audience: "engineering",
+  },
+  maintenance: {
+    viewId: "view-maintenance",
+    label: "08 Maintenance Tracker",
+    audience: "engineering",
   },
 };
 
@@ -103,6 +113,10 @@ export function createRouter({ onRouteChange }) {
 
     updatePill(routeKey);
     if (breadcrumb) breadcrumb.textContent = meta.label;
+
+    const isResident = meta.audience === "resident";
+    document.body.classList.toggle("route-resident", isResident);
+    document.body.classList.toggle("route-engineering", !isResident);
 
     // Deterministic single-class view toggle paired with CSS @keyframes viewEnter.
     views.forEach((view) => {

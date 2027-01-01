@@ -126,12 +126,18 @@ body:not(.is-admin) .admin-only {
 
 /* Navigation List with Sliding Active Indicator */
 .sidebar-section-label {
-  font-size: 0.65rem;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--color-navy-muted);
-  padding: var(--space-5) var(--space-4) var(--space-2);
+  letter-spacing: 0.08em;
+  color: #8DA8C0;
+  padding: var(--space-4) var(--space-3) 6px;
+}
+
+.sidebar-section-label.is-secondary {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-navy-divider);
 }
 
 .sidebar-nav {
@@ -140,6 +146,7 @@ body:not(.is-admin) .admin-only {
   flex-direction: column;
   padding: 0 var(--space-2);
   gap: 2px;
+  overflow-y: auto;
 }
 
 .nav-active-pill {
@@ -378,6 +385,43 @@ body:not(.is-admin) .admin-only {
   align-items: center;
   gap: var(--space-2);
   flex-wrap: nowrap;
+}
+
+/* Hide technical hardware lab controls on Resident / Community pages */
+body.route-resident .topbar-drift-group,
+body.route-resident .mode-toggle,
+body.route-resident .port-select,
+body.route-resident .conn-status {
+  display: none !important;
+}
+
+.topbar-about-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-navy-divider);
+  background: var(--color-navy-elevated);
+  color: var(--color-navy-text);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.topbar-about-btn:hover {
+  border-color: #7AD6E3;
+  color: #FFFFFF;
+}
+
+.topbar-about-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
 }
 
 .topbar-drift-group {
@@ -729,8 +773,16 @@ body:not(.is-admin) .admin-only {
   }
 }
 
-/* Clean Print Media Rules for QR Dispenser Transparency Sticker */
+/* Clean Print Media Rules: Dispenser Sticker OR A4 Technician Log Sheet */
+.tech-print-sheet {
+  display: none;
+}
+
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
   body {
     background: #FFFFFF !important;
   }
@@ -742,6 +794,8 @@ body:not(.is-admin) .admin-only {
   .page-header,
   .page-flow-footer,
   .modal-backdrop,
+  .about-drawer-backdrop,
+  .about-drawer,
   .toast-container,
   .no-print {
     display: none !important;
@@ -759,18 +813,27 @@ body:not(.is-admin) .admin-only {
     opacity: 1 !important;
     transform: none !important;
   }
-  #view-pg-portal {
+  body:not(.printing-tech-sheet) #view-pg-portal {
     display: block !important;
     animation: none !important;
   }
-  .grid-portal {
+  body:not(.printing-tech-sheet) .grid-portal {
     display: block !important;
   }
-  .qr-sticker-card {
+  body:not(.printing-tech-sheet) .qr-sticker-card {
     max-width: 440px;
     margin: 24px auto;
     border: 2px solid var(--color-navy) !important;
     box-shadow: none !important;
     break-inside: avoid;
+  }
+  body.printing-tech-sheet .app-shell {
+    display: none !important;
+  }
+  body.printing-tech-sheet .tech-print-sheet {
+    display: block !important;
+    color: #0F2940 !important;
+    background: #FFFFFF !important;
+    width: 100% !important;
   }
 }

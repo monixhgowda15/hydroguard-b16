@@ -4,7 +4,7 @@
  * so QR stickers render offline with zero external dependencies.
  */
 
-import { api } from "./api.js";
+import { api, buildWhatsAppUrl } from "./api.js";
 
 // ---------------------------------------------------------------------------
 // Compact Pure-JS Standards-Compliant QR Code SVG Generator (EC Level L, V1-V4)
@@ -223,7 +223,7 @@ function renderQrSvg(text, targetEl) {
   p.setAttribute("fill", "#0F2940");
   svg.appendChild(p);
 
-  targetEl.innerHTML = "";
+  targetEl.textContent = "";
   targetEl.appendChild(svg);
 }
 
@@ -651,8 +651,19 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
   const qrCardNext = document.getElementById("qr-card-next");
   const qrCardUrl = document.getElementById("qr-card-url");
   const qrSvgBox = document.getElementById("qr-svg-container");
+  const btnQrWhatsApp = document.getElementById("btn-qr-whatsapp");
+  const btnPrintTechSheet = document.getElementById("btn-print-tech-sheet");
+  const techSheetContainer = document.getElementById("tech-log-print-sheet");
+
+  const portalTabLogs = document.getElementById("portal-tab-logs");
+  const portalTabReports = document.getElementById("portal-tab-reports");
+  const portalPanelLogs = document.getElementById("portal-panel-logs");
+  const portalPanelReports = document.getElementById("portal-panel-reports");
+  const reportsBadge = document.getElementById("portal-reports-badge");
+  const reportsTbody = document.getElementById("reports-tbody");
 
   let allLogsCache = [];
+  let allReportsCache = [];
   let lastFilteredResponse = null;
   let sitesCache = [];
   let selectedSiteId = readSiteFromHash() || "";
@@ -851,6 +862,214 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
     const link = `${window.location.origin}/#/water-guide?site=${encodedSite}`;
     if (qrCardUrl) qrCardUrl.textContent = link;
     renderQrSvg(link, qrSvgBox);
+
+    if (btnQrWhatsApp) {
+      const soonestText = qrCardNext ? qrCardNext.textContent : "Check schedule";
+      const verdictText = qrCardMinBadge ? qrCardMinBadge.textContent : "CHECK";
+      const waMsg = [
+        `HydroGuard B16 Water Status Update - ${displayName}`,
+        `Source: ${siteInfo.water_source || "Mixed"} | Data Tag: ${activeSource}`,
+        `Latest TDS: ${Number(tdsVal).toFixed(0)} mg/L | pH: ${Number(phVal).toFixed(2)} | Status: ${verdictText}`,
+        `Last Tank Clean: ${siteInfo.last_tank_clean_date || "Not logged"} | Next Service: ${soonestText}`,
+        `Live Guide & Status: ${link}`,
+      ].join("\n");
+      btnQrWhatsApp.setAttribute("href", buildWhatsAppUrl(waMsg));
+    }
+  }
+
+  function populateTechPrintSheet() {
+    if (!techSheetContainer) return;
+    const siteInfo = sitesCache.find((s) => s.site_id === selectedSiteId) || sitesCache[0] || null;
+    const siteLabel = siteInfo ? (siteInfo.display_name || siteInfo.site_id) : (selectedSiteId || "PG Drinking Water Dispenser");
+    const waterSrc = siteInfo ? (siteInfo.water_source || "Mixed") : "Mixed";
+    const encodedSite = encodeURIComponent(siteInfo ? siteInfo.site_id : siteLabel);
+    const link = `${window.location.origin}/#/water-guide?site=${encodedSite}`;
+
+    const mk = (tag, attrs = {}, children = []) => {
+      const node = document.createElement(tag);
+      Object.entries(attrs).forEach(([k, v]) => {
+        if (k === "className") node.className = String(v);
+        else if (k === "textContent") node.textContent = String(v);
+        else if (v != null) node.setAttribute(k, String(v));
+      });
+      children.forEach((c) => {
+        if (c == null) return;
+        node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+      });
+      return node;
+    };
+
+    techSheetContainer.textContent = "";
+
+    const qrHolder = mk("div", { className: "tps-qr-box" });
+    renderQrSvg(link, qrHolder);
+
+    const header = mk("div", { className: "tps-header" }, [
+      mk("div", { className: "tps-title-col" }, [
+        mk("div", { className: "tps-eyebrow mono", textContent: "HYDROGUARD B16 · 1BCP308 · BIT BENGALURU" }),
+        mk("h1", { className: "tps-title", textContent: "HydroGuard B16 — PG Drinking Water Transparency & Technician Service Log" }),
+        mk("div", { className: "tps-meta" }, [
+          mk("span", {}, [mk("strong", { textContent: "Site ID: " }), siteLabel]),
+          mk("span", {}, [mk("strong", { textContent: "Water Source: " }), waterSrc]),
+          mk("span", {}, [mk("strong", { textContent: "BIS IS 10500:2012 Targets: " }), "TDS 50–500 mg/L | pH 6.5–8.5 | Tank Clean: Every 90 Days"]),
+        ]),
+      ]),
+      mk("div", { className: "tps-qr-col" }, [
+        qrHolder,
+        mk("div", { className: "tps-qr-caption", textContent: "Scan for Water Guide & Status" }),
+        mk("div", { className: "tps-qr-caption-kn", textContent: "ನೀರಿನ ಮಾಹಿತಿಗಾಗಿ QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ" }),
+      ]),
+    ]);
+
+    const colHeaders = [
+      "Date",
+      "Service Done (Sediment / Carbon / RO / Tank)",
+      "Raw TDS",
+      "Output TDS",
+      "pH",
+      "Next Due Date",
+      "Technician Name & Sign",
+    ];
+    const thead = mk("thead", {}, [
+      mk("tr", {}, colHeaders.map((h) => mk("th", { textContent: h }))),
+    ]);
+    const tbody = mk("tbody");
+    for (let i = 0; i < 12; i++) {
+      tbody.appendChild(
+        mk("tr", {}, colHeaders.map(() => mk("td", { className: "tps-blank-cell", textContent: "\u00A0" })))
+      );
+    }
+    const table = mk("table", { className: "tps-table" }, [thead, tbody]);
+
+    const footer = mk("div", { className: "tps-footer" }, [
+      mk("span", { textContent: "1BCP308 Community Project · Batch B16 · Dept. of ECE (VLSI), BIT Bengaluru · Anonymised Public Hygiene Record" }),
+      mk("span", { className: "mono", textContent: link }),
+    ]);
+
+    techSheetContainer.appendChild(header);
+    techSheetContainer.appendChild(table);
+    techSheetContainer.appendChild(footer);
+  }
+
+  function renderReports() {
+    if (reportsBadge) {
+      const openCount = allReportsCache.filter((r) => r.status === "OPEN").length;
+      reportsBadge.textContent = `${openCount} open`;
+      reportsBadge.className = `badge ${openCount > 0 ? "badge-caution" : "badge-safe"}`;
+      reportsBadge.style.marginLeft = "6px";
+    }
+    if (!reportsTbody) return;
+    reportsTbody.textContent = "";
+    if (allReportsCache.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = isAdmin ? 6 : 5;
+      td.className = "muted";
+      td.textContent = "No crowd symptom reports logged yet.";
+      tr.appendChild(td);
+      reportsTbody.appendChild(tr);
+      return;
+    }
+
+    allReportsCache.forEach((rep) => {
+      const tr = document.createElement("tr");
+
+      const tdSite = document.createElement("td");
+      tdSite.style.fontWeight = "600";
+      tdSite.textContent = rep.site_id;
+      const srcSub = document.createElement("div");
+      srcSub.className = "muted";
+      srcSub.style.fontSize = "0.7rem";
+      srcSub.textContent = rep.source_type;
+      tdSite.appendChild(srcSub);
+
+      const tdSym = document.createElement("td");
+      const pillWrap = document.createElement("div");
+      pillWrap.className = "row-gap";
+      (rep.symptoms || []).forEach((s) => {
+        const sp = document.createElement("span");
+        sp.className = "symptom-tag";
+        sp.textContent = s;
+        pillWrap.appendChild(sp);
+      });
+      tdSym.appendChild(pillWrap);
+
+      const tdNotes = document.createElement("td");
+      tdNotes.className = "muted";
+      tdNotes.textContent = rep.notes || "--";
+
+      const tdStatus = document.createElement("td");
+      const stBadge = document.createElement("span");
+      const ack = rep.status === "ACKNOWLEDGED";
+      stBadge.className = `badge ${ack ? "badge-safe" : "badge-caution"}`;
+      stBadge.textContent = ack ? "ACKNOWLEDGED" : "OPEN";
+      tdStatus.appendChild(stBadge);
+
+      const tdTime = document.createElement("td");
+      tdTime.className = "mono muted";
+      tdTime.style.fontSize = "0.7rem";
+      try {
+        tdTime.textContent = new Date(rep.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+      } catch {
+        tdTime.textContent = "--";
+      }
+
+      tr.appendChild(tdSite);
+      tr.appendChild(tdSym);
+      tr.appendChild(tdNotes);
+      tr.appendChild(tdStatus);
+      tr.appendChild(tdTime);
+
+      if (isAdmin) {
+        const tdAct = document.createElement("td");
+        tdAct.className = "admin-only";
+        const actWrap = document.createElement("div");
+        actWrap.className = "row-gap";
+        if (!ack) {
+          const ackBtn = document.createElement("button");
+          ackBtn.type = "button";
+          ackBtn.className = "btn btn-sm";
+          ackBtn.textContent = "Acknowledge";
+          ackBtn.addEventListener("click", async () => {
+            try {
+              await api.verifyReport(rep.id);
+              toast(`Acknowledged report #${rep.id}.`, "success");
+              await refreshReports();
+            } catch (err) {
+              toast(`Verify failed: ${err.message}`, "error");
+            }
+          });
+          actWrap.appendChild(ackBtn);
+        }
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-sm btn-danger";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          try {
+            await api.deleteReport(rep.id);
+            toast(`Deleted report #${rep.id}.`, "success");
+            await refreshReports();
+          } catch (err) {
+            toast(`Delete failed: ${err.message}`, "error");
+          }
+        });
+        actWrap.appendChild(delBtn);
+        tdAct.appendChild(actWrap);
+        tr.appendChild(tdAct);
+      }
+      reportsTbody.appendChild(tr);
+    });
+  }
+
+  async function refreshReports() {
+    try {
+      const res = await api.getReports();
+      allReportsCache = res.reports || [];
+      renderReports();
+    } catch {
+      // Keep portal usable even if reports call fails
+    }
   }
 
   function renderLogs(res) {
@@ -897,11 +1116,21 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
       tdSite.appendChild(subSrc);
 
       const tdTag = document.createElement("td");
+      const tagWrap = document.createElement("div");
+      tagWrap.className = "tier-stack";
       const badge = document.createElement("span");
       const isMeas = row.data_source === "MEASURED_FIELD";
       badge.className = `badge ${isMeas ? "badge-measured" : "badge-sim"}`;
       badge.textContent = isMeas ? "MEASURED" : "SIMULATED";
-      tdTag.appendChild(badge);
+      tagWrap.appendChild(badge);
+      if (isMeas) {
+        const tierBadge = document.createElement("span");
+        const isTeam = row.verification_tier === "TEAM_VERIFIED";
+        tierBadge.className = `tier-pill ${isTeam ? "is-team" : "is-resident"}`;
+        tierBadge.textContent = isTeam ? "Team Verified" : "Resident Logged";
+        tagWrap.appendChild(tierBadge);
+      }
+      tdTag.appendChild(tagWrap);
 
       const tdTds = document.createElement("td");
       tdTds.className = "mono";
@@ -954,18 +1183,21 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
     const filterSource = filterSelect ? filterSelect.value : "";
     const filterSite = filterSiteSelect ? filterSiteSelect.value : "";
     try {
-      const [allRes, filteredRes, sitesRes] = await Promise.all([
+      const [allRes, filteredRes, sitesRes, reportsRes] = await Promise.all([
         api.getLogs(),
         (filterSource || filterSite)
           ? api.getLogs({ siteId: filterSite, dataSource: filterSource })
           : Promise.resolve(null),
         api.getSites(),
+        api.getReports().catch(() => ({ reports: [] })),
       ]);
       allLogsCache = allRes.logs || [];
+      allReportsCache = reportsRes.reports || [];
       sitesCache = sitesRes.sites || [];
       lastFilteredResponse = filteredRes || allRes;
       syncSiteSelectors(preferredSiteId);
       renderLogs(lastFilteredResponse);
+      renderReports();
       renderQrCard();
     } catch (err) {
       toast(`Failed to load PG portal data: ${err.message}`, "error");
@@ -1339,8 +1571,36 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
     });
   }
 
+  if (portalTabLogs && portalTabReports && portalPanelLogs && portalPanelReports) {
+    const switchPortalTab = (showReports) => {
+      portalTabLogs.classList.toggle("is-active", !showReports);
+      portalTabLogs.setAttribute("aria-selected", !showReports ? "true" : "false");
+      portalTabReports.classList.toggle("is-active", showReports);
+      portalTabReports.setAttribute("aria-selected", showReports ? "true" : "false");
+      portalPanelLogs.hidden = showReports;
+      portalPanelReports.hidden = !showReports;
+      if (showReports) refreshReports();
+    };
+    portalTabLogs.addEventListener("click", () => switchPortalTab(false));
+    portalTabReports.addEventListener("click", () => switchPortalTab(true));
+  }
+
   if (btnPrint) {
     btnPrint.addEventListener("click", () => {
+      document.body.classList.remove("printing-tech-sheet");
+      window.print();
+    });
+  }
+
+  if (btnPrintTechSheet) {
+    btnPrintTechSheet.addEventListener("click", () => {
+      populateTechPrintSheet();
+      document.body.classList.add("printing-tech-sheet");
+      const cleanup = () => {
+        document.body.classList.remove("printing-tech-sheet");
+        window.removeEventListener("afterprint", cleanup);
+      };
+      window.addEventListener("afterprint", cleanup);
       window.print();
     });
   }
@@ -1354,7 +1614,8 @@ export function initPgPortalUI({ toast, onSitesChanged, onSampleSubmitted }) {
     if (lastFilteredResponse) {
       renderLogs(lastFilteredResponse);
     }
+    renderReports();
   }
 
-  return { refresh, setAdminMode };
+  return { refresh, refreshReports, setAdminMode };
 }

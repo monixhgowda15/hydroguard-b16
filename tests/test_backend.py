@@ -1117,6 +1117,202 @@ def test_survey_summary_public_measured_field_and_fallback(
     assert fallback["ro_uv_subset"] == ro
 
 
+def test_verification_tier_and_legacy_field_logs_migration(
+    client: TestClient, admin_headers: dict[str, str], tmp_path: Path
+):
+    import sqlite3
+
+    # Public POST /api/logs -> RESIDENT_LOGGED
+    pub_r = client.post(
+        "/api/logs",
+        json={
+            "site_id": "PG-1 (V.V. Puram)",
+            "source_type": "Handheld Meter",
+            "raw_tds": 420.0,
+            "raw_ph": 7.3,
+            "data_source": "MEASURED_FIELD",
+        },
+    )
+    assert pub_r.status_code == 201
+    assert pub_r.json()["data_source"] == "MEASURED_FIELD"
+    assert pub_r.json()["verification_tier"] == "RESIDENT_LOGGED"
+
+    # Admin POST /api/logs -> TEAM_VERIFIED
+    adm_r = client.post(
+        "/api/logs",
+        json={
+            "site_id": "Campus Floor 2",
+            "source_type": "Calibrated Lab Probe",
+            "raw_tds": 148.0,
+            "raw_ph": 7.25,
+            "data_source": "MEASURED_FIELD",
+        },
+        headers=admin_headers,
+    )
+    assert adm_r.status_code == 201
+    assert adm_r.json()["verification_tier"] == "TEAM_VERIFIED"
+
+    # Legacy field_logs table without verification_tier migrates cleanly
+    old_db = tmp_path / "legacy_logs.db"
+    with sqlite3.connect(str(old_db)) as conn:
+        conn.execute(
+            """
+            CREATE TABLE field_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp TEXT NOT NULL,
+                site_id TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                raw_tds REAL NOT NULL,
+                post_tds REAL,
+                raw_ph REAL NOT NULL,
+                post_ph REAL,
+                turbidity REAL NOT NULL,
+                hardness REAL NOT NULL,
+                chlorine REAL NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                data_source TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            "INSERT INTO field_logs (timestamp, site_id, source_type, raw_tds, raw_ph, turbidity, hardness, chlorine, notes, data_source) "
+            "VALUES ('2026-12-29T00:00:00+00:00', 'PG-1 (V.V. Puram)', 'Tap', 200.0, 7.2, 0.5, 100.0, 0.3, 'legacy', 'MEASURED_FIELD')"
+        )
+        conn.commit()
+    init_db(old_db)
+    init_db(old_db)
+    migrated = list_field_logs(db_path=old_db)["logs"]
+    assert len(migrated) == 1
+    assert migrated[0]["verification_tier"] == "TEAM_VERIFIED"
+
+
+def test_symptom_reports_crowd_observation_and_rbac(
+    client: TestClient, admin_headers: dict[str, str]
+):
+    logs_before = client.get("/api/logs").json()["logs"]
+    sites_before = [s["site_id"] for s in client.get("/api/sites").json()["sites"]]
+
+    # Public user submits report for registered site + custom location
+    r1 = client.post(
+        "/api/reports",
+        json={
+            "site_id": "PG-1 (V.V. Puram)",
+            "source_type": "RO Output",
+            "symptoms": ["Chlorine or chemical smell", "Cloudy or white particles"],
+            "notes": "Noticed after tank refill",
+        },
+    )
+    assert r1.status_code == 201
+    rep1 = r1.json()
+    assert rep1["data_source"] == "CROWD_OBSERVATION"
+    assert rep1["status"] == "OPEN"
+    assert len(rep1["symptoms"]) == 2
+
+    r2 = client.post(
+        "/api/reports",
+        json={
+            "site_id": "  Custom Hostel - Koramangala  ",
+            "source_type": "  Tanker  ",
+            "symptoms": ["Foul or sewage smell"],
+            "notes": "Strong odour",
+        },
+    )
+    assert r2.status_code == 201
+    rep2 = r2.json()
+    assert rep2["site_id"] == "Custom Hostel - Koramangala"
+    assert rep2["source_type"] == "Tanker"
+    assert rep2["data_source"] == "CROWD_OBSERVATION"
+
+    # Must NOT pollute field_logs or maintenance_sites
+    assert client.get("/api/logs").json()["logs"] == logs_before
+    assert [s["site_id"] for s in client.get("/api/sites").json()["sites"]] == sites_before
+
+    # Public GET /api/reports with optional site_id filter
+    all_reps = client.get("/api/reports").json()
+    assert all_reps["data_source"] == "CROWD_OBSERVATION"
+    assert all_reps["total"] == 2
+    assert all_reps["open_count"] == 2
+
+    filtered = client.get("/api/reports", params={"site_id": "Custom Hostel - Koramangala"}).json()
+    assert filtered["total"] == 1
+    assert filtered["reports"][0]["id"] == rep2["id"]
+
+    # Validation rejections (empty symptoms, unknown symptom, PII phone)
+    for bad in (
+        {"site_id": "PG-1", "source_type": "Tap", "symptoms": []},
+        {"site_id": "PG-1", "source_type": "Tap", "symptoms": ["Unrecognized symptom"]},
+        {"site_id": "PG 9876543210", "source_type": "Tap", "symptoms": ["Salty or bitter taste"]},
+        {"site_id": "PG-1", "source_type": "Tap", "symptoms": ["Salty or bitter taste"], "notes": "x" * 301},
+    ):
+        assert client.post("/api/reports", json=bad).status_code == 422
+
+    # RBAC: Public receives 401 on verify & delete
+    assert client.patch(f"/api/reports/{rep1['id']}/verify").status_code == 401
+    assert client.delete(f"/api/reports/{rep1['id']}").status_code == 401
+
+    # Admin succeeds on verify (200 -> ACKNOWLEDGED) and delete (200 -> 404 repeat)
+    v = client.patch(f"/api/reports/{rep1['id']}/verify", headers=admin_headers)
+    assert v.status_code == 200
+    assert v.json()["status"] == "ACKNOWLEDGED"
+    assert client.get("/api/reports").json()["open_count"] == 1
+
+    assert client.patch("/api/reports/99999/verify", headers=admin_headers).status_code == 404
+    assert client.delete(f"/api/reports/{rep1['id']}", headers=admin_headers).status_code == 200
+    assert client.delete(f"/api/reports/{rep1['id']}", headers=admin_headers).status_code == 404
+
+
+def test_community_feedback_poll_and_rbac(
+    client: TestClient, admin_headers: dict[str, str]
+):
+    # Empty initial summary
+    empty = client.get("/api/feedback/summary")
+    assert empty.status_code == 200
+    assert empty.json()["data_source"] == "MEASURED_FIELD"
+    assert empty.json()["total_responses"] == 0
+
+    # Invalid enums -> 422
+    assert client.post(
+        "/api/feedback",
+        json={"helpful_rating": "BAD_VALUE", "will_ask_warden": "YES_DEFINITELY"},
+    ).status_code == 422
+    assert client.post(
+        "/api/feedback",
+        json={"helpful_rating": "YES_CLEARLY", "will_ask_warden": "INVALID"},
+    ).status_code == 422
+
+    # Public submissions (no Admin token)
+    f1 = client.post(
+        "/api/feedback",
+        json={"helpful_rating": "YES_CLEARLY", "will_ask_warden": "YES_DEFINITELY", "language": "kn"},
+    )
+    assert f1.status_code == 201
+    f1_id = f1.json()["id"]
+    assert f1.json()["total_responses"] == 1
+
+    f2 = client.post(
+        "/api/feedback",
+        json={"helpful_rating": "SOMEWHAT", "will_ask_warden": "MAYBE", "language": "en"},
+    )
+    assert f2.status_code == 201
+
+    summ = client.get("/api/feedback/summary").json()
+    assert summ["data_source"] == "MEASURED_FIELD"
+    assert summ["total_responses"] == 2
+    h_map = {b["key"]: b for b in summ["helpful_breakdown"]}
+    w_map = {b["key"]: b for b in summ["warden_action_breakdown"]}
+    assert h_map["YES_CLEARLY"] == {"key": "YES_CLEARLY", "count": 1, "pct": 50.0}
+    assert h_map["SOMEWHAT"] == {"key": "SOMEWHAT", "count": 1, "pct": 50.0}
+    assert h_map["NOT_REALLY"] == {"key": "NOT_REALLY", "count": 0, "pct": 0.0}
+    assert w_map["YES_DEFINITELY"]["count"] == 1
+    assert w_map["MAYBE"]["count"] == 1
+
+    # RBAC: Public cannot delete feedback; Admin can
+    assert client.delete(f"/api/feedback/{f1_id}").status_code == 401
+    assert client.delete(f"/api/feedback/{f1_id}", headers=admin_headers).status_code == 200
+    assert client.delete(f"/api/feedback/{f1_id}", headers=admin_headers).status_code == 404
+    assert client.get("/api/feedback/summary").json()["total_responses"] == 1
+
+
 def test_arduino_reference_sketch_contract():
     sketch = Path(__file__).resolve().parent.parent / "arduino" / "hydroguard_node.ino"
     assert sketch.is_file()

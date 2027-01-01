@@ -7,6 +7,22 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 DataSource = Literal["MEASURED_FIELD", "SIMULATED_ESTIMATED"]
+VerificationTier = Literal["TEAM_VERIFIED", "RESIDENT_LOGGED"]
+ReportStatus = Literal["OPEN", "ACKNOWLEDGED"]
+HelpfulRating = Literal["YES_CLEARLY", "SOMEWHAT", "NOT_REALLY"]
+WardenActionRating = Literal["YES_DEFINITELY", "MAYBE", "ALREADY_KNOW"]
+
+ALLOWED_SYMPTOMS: tuple[str, ...] = (
+    "Salty or bitter taste",
+    "Flat or metallic taste",
+    "Chlorine or chemical smell",
+    "Foul or sewage smell",
+    "Cloudy or white particles",
+    "Rusty or yellowish tint",
+    "Slow flow or overdue filter",
+    "Stomach or throat discomfort",
+)
+_ALLOWED_SYMPTOMS_SET = set(ALLOWED_SYMPTOMS)
 WaterSource = Literal["Cauvery", "Borewell", "Tanker", "Mixed"]
 OverallVerdict = Literal[
     "SAFE_BALANCED",
@@ -341,6 +357,7 @@ class FieldLogRecord(BaseModel):
     chlorine: float
     notes: str
     data_source: DataSource
+    verification_tier: VerificationTier = "TEAM_VERIFIED"
 
 
 class SourceAverageSummary(BaseModel):
@@ -559,3 +576,122 @@ class SurveySummaryResponse(BaseModel):
     q4_health_impact: SurveyQ4Summary
     q5_qr_acceptance: SurveyQ5Summary
     ro_uv_subset: SurveyRoSubset
+
+
+# ---------------------------------------------------------------------------
+# Resident Symptom / Issue Reports (CROWD_OBSERVATION)
+# ---------------------------------------------------------------------------
+
+
+class SymptomReportCreate(BaseModel):
+    site_id: str = Field(..., min_length=1, max_length=80)
+    source_type: str = Field(..., min_length=1, max_length=60)
+    symptoms: list[str] = Field(..., min_length=1, max_length=8)
+    notes: str = Field("", max_length=300)
+
+    @field_validator("site_id", mode="before")
+    @classmethod
+    def strip_report_site_before(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("site_id")
+    @classmethod
+    def validate_report_site(cls, v: str) -> str:
+        return _validate_log_site_id(v)
+
+    @field_validator("source_type", mode="before")
+    @classmethod
+    def strip_report_source_before(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("source_type")
+    @classmethod
+    def validate_report_source(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) < 1 or len(cleaned) > 60:
+            raise ValueError("source_type must be between 1 and 60 non-whitespace characters.")
+        if any(ord(ch) < 32 for ch in cleaned):
+            raise ValueError("source_type must not contain control characters.")
+        return cleaned
+
+    @field_validator("symptoms")
+    @classmethod
+    def validate_symptoms(cls, values: list[str]) -> list[str]:
+        if not values:
+            raise ValueError("Select at least one symptom or water issue.")
+        cleaned_list: list[str] = []
+        seen: set[str] = set()
+        for raw in values:
+            item = raw.strip() if isinstance(raw, str) else ""
+            if item not in _ALLOWED_SYMPTOMS_SET:
+                raise ValueError(f"Invalid symptom value: {item!r}")
+            if item not in seen:
+                seen.add(item)
+                cleaned_list.append(item)
+        if not (1 <= len(cleaned_list) <= 8):
+            raise ValueError("Provide between 1 and 8 unique symptoms.")
+        return cleaned_list
+
+    @field_validator("notes", mode="before")
+    @classmethod
+    def strip_report_notes(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else ""
+
+
+class SymptomReportRecord(BaseModel):
+    id: int
+    site_id: str
+    source_type: str
+    symptoms: list[str]
+    notes: str
+    data_source: Literal["CROWD_OBSERVATION"] = "CROWD_OBSERVATION"
+    status: ReportStatus
+    created_at: str
+
+
+class SymptomReportListResponse(BaseModel):
+    data_source: Literal["CROWD_OBSERVATION"] = "CROWD_OBSERVATION"
+    total: int
+    open_count: int
+    reports: list[SymptomReportRecord]
+
+
+class SymptomReportDeleteResponse(BaseModel):
+    deleted: bool
+    id: int
+    data_source: Literal["CROWD_OBSERVATION"] = "CROWD_OBSERVATION"
+
+
+# ---------------------------------------------------------------------------
+# Anonymous Community Feedback Micro-Poll (MEASURED_FIELD)
+# ---------------------------------------------------------------------------
+
+
+class FeedbackCreate(BaseModel):
+    helpful_rating: HelpfulRating
+    will_ask_warden: WardenActionRating
+    language: Literal["en", "kn"] = "en"
+
+
+class FeedbackBucket(BaseModel):
+    key: str
+    count: int = Field(..., ge=0)
+    pct: float = Field(..., ge=0.0, le=100.0)
+
+
+class FeedbackSummaryResponse(BaseModel):
+    data_source: Literal["MEASURED_FIELD"] = "MEASURED_FIELD"
+    total_responses: int = Field(..., ge=0)
+    helpful_breakdown: list[FeedbackBucket]
+    warden_action_breakdown: list[FeedbackBucket]
+
+
+class FeedbackCreateResponse(FeedbackSummaryResponse):
+    id: int
+    created_at: str
+
+
+class FeedbackDeleteResponse(BaseModel):
+    deleted: bool
+    id: int
+    data_source: Literal["MEASURED_FIELD"] = "MEASURED_FIELD"

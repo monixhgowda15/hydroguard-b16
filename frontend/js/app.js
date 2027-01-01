@@ -6,6 +6,7 @@
 
 import {
   api,
+  buildWhatsAppUrl,
   clearAdminToken,
   connectTelemetryStream,
   getAdminToken,
@@ -19,6 +20,29 @@ import { initMaintenanceUI, initPgPortalUI } from "./maintenance_ui.js";
 import { initWaterGuideUI } from "./water_guide_ui.js";
 import { initTestingGuideUI } from "./testing_guide_ui.js";
 import { initSurveyUI } from "./survey_ui.js";
+import { bindLangToggleButtons } from "./i18n_kn.js";
+
+const SYMPTOM_OPTIONS = [
+  "Salty or bitter taste",
+  "Flat or metallic taste",
+  "Chlorine or chemical smell",
+  "Foul or sewage smell",
+  "Cloudy or white particles",
+  "Rusty or yellowish tint",
+  "Slow flow or overdue filter",
+  "Stomach or throat discomfort",
+];
+
+const SYMPTOM_GUIDANCE = {
+  "Salty or bitter taste": "Likely high dissolved salts / TDS (> 500 mg/L) or exhausted RO membrane. Request TDS check and inspect RO membrane rejection.",
+  "Flat or metallic taste": "Often over-purified RO water (< 50 mg/L TDS) or slightly acidic pH (< 6.5). Ask technician to adjust TDS controller to 80–180 mg/L or add a remineralizer.",
+  "Chlorine or chemical smell": "Activated Carbon (GAC/CTO) filter is likely exhausted or chlorine residual is high (> 1.0 mg/L). Replace carbon cartridge before drinking.",
+  "Foul or sewage smell": "CRITICAL: Stop drinking immediately. Boil water at a rolling boil >= 1 min (or use BIS IS 14543 sealed water), check sump for cracks/cross-contamination, and escalate to BWSSB 1916.",
+  "Cloudy or white particles": "High turbidity or scaling. Do NOT rely on UV-C alone; clean overhead tank/sump and replace the 5-micron sediment filter / inspect RO.",
+  "Rusty or yellowish tint": "Pipeline rust, silt, or elevated iron. Flush tap, clean storage tanks, replace sediment filter, and consider an RDW&SD / NABL lab chemical check.",
+  "Slow flow or overdue filter": "Clogged 5-micron sediment filter, carbon block, or fouled RO membrane. Check the Maintenance Tracker and request overdue cartridge replacement.",
+  "Stomach or throat discomfort": "Stop direct consumption until verified. Use boiled or certified sealed water, alert PG management promptly, and call Karnataka Health Helpline (104) if multiple residents fall ill.",
+};
 
 const OVERVIEW_SCENARIOS = [
   {
@@ -595,7 +619,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function openEntryModal(prefillSample = null) {
+  function openEntryModal(prefillSample = null, initialTab = "meter") {
     showEntryError("");
     const src = prefillSample || state.activeSample;
     if (src) {
@@ -609,8 +633,16 @@ document.addEventListener("DOMContentLoaded", () => {
       if (entryTemp && src.temp_c != null) entryTemp.value = String(src.temp_c);
     }
     updateEntrySiteHint();
+    setEntryModalTab(initialTab);
     if (entryModal) entryModal.hidden = false;
-    window.setTimeout(() => { if (entryRawTds) entryRawTds.focus(); }, 20);
+    window.setTimeout(() => {
+      if (initialTab === "issue") {
+        const symSite = document.getElementById("symptom-site");
+        if (symSite) symSite.focus();
+      } else if (entryRawTds) {
+        entryRawTds.focus();
+      }
+    }, 20);
   }
 
   function closeEntryModal() {
@@ -849,10 +881,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Escape closes any open modal cleanly
+  // Escape closes any open modal or About drawer cleanly
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    ["firmware-modal", "site-modal", "delete-site-modal", "admin-login-modal", "water-entry-modal"].forEach((id) => {
+    ["firmware-modal", "site-modal", "delete-site-modal", "admin-login-modal", "water-entry-modal", "about-drawer", "about-drawer-backdrop"].forEach((id) => {
       const m = document.getElementById(id);
       if (m && !m.hidden) m.hidden = true;
     });
@@ -1469,6 +1501,191 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // ---- Dual-Mode Modal: Report Issue (No Meter) vs Enter Meter Reading ----
+  const entryTabIssue = document.getElementById("entry-tab-issue");
+  const entryTabMeter = document.getElementById("entry-tab-meter");
+  const symptomPanel = document.getElementById("symptom-report-panel");
+  const meterPanel = document.getElementById("meter-entry-panel");
+  const symptomForm = document.getElementById("symptom-report-form");
+  const symptomError = document.getElementById("symptom-form-error");
+  const symptomSite = document.getElementById("symptom-site");
+  const symptomSource = document.getElementById("symptom-source-type");
+  const symptomNotes = document.getElementById("symptom-notes");
+  const symptomPillsGrid = document.getElementById("symptom-pills-grid");
+  const btnClearSymptomSite = document.getElementById("btn-clear-symptom-site");
+  const btnClearSymptomSource = document.getElementById("btn-clear-symptom-source");
+  const btnCancelSymptom = document.getElementById("btn-cancel-symptom-modal");
+  const btnSubmitSymptom = document.getElementById("btn-submit-symptom");
+  const symptomGuidanceCard = document.getElementById("symptom-guidance-card");
+  const symptomGuidanceSummary = document.getElementById("symptom-guidance-summary");
+  const symptomGuidanceList = document.getElementById("symptom-guidance-list");
+  const btnSymptomReportAnother = document.getElementById("btn-symptom-report-another");
+  const btnSymptomWa = document.getElementById("btn-symptom-wa");
+  const btnSymptomToTesting = document.getElementById("btn-symptom-to-testing");
+
+  const selectedSymptoms = new Set();
+
+  function setEntryModalTab(tab) {
+    const isIssue = tab === "issue";
+    if (entryTabIssue) {
+      entryTabIssue.classList.toggle("is-active", isIssue);
+      entryTabIssue.setAttribute("aria-selected", isIssue ? "true" : "false");
+    }
+    if (entryTabMeter) {
+      entryTabMeter.classList.toggle("is-active", !isIssue);
+      entryTabMeter.setAttribute("aria-selected", !isIssue ? "true" : "false");
+    }
+    if (symptomPanel) symptomPanel.hidden = !isIssue;
+    if (meterPanel) meterPanel.hidden = isIssue;
+    if (isIssue && symptomForm && symptomGuidanceCard) {
+      symptomForm.hidden = false;
+      symptomGuidanceCard.hidden = true;
+      if (symptomError) symptomError.hidden = true;
+    }
+  }
+
+  function renderSymptomPills() {
+    if (!symptomPillsGrid) return;
+    symptomPillsGrid.textContent = "";
+    SYMPTOM_OPTIONS.forEach((sym) => {
+      const active = selectedSymptoms.has(sym);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `symptom-pill ${active ? "is-selected" : ""}`;
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.textContent = sym;
+      btn.addEventListener("click", () => {
+        if (selectedSymptoms.has(sym)) selectedSymptoms.delete(sym);
+        else selectedSymptoms.add(sym);
+        btn.classList.toggle("is-selected", selectedSymptoms.has(sym));
+        btn.setAttribute("aria-pressed", selectedSymptoms.has(sym) ? "true" : "false");
+        if (symptomError) symptomError.hidden = true;
+      });
+      symptomPillsGrid.appendChild(btn);
+    });
+  }
+  renderSymptomPills();
+
+  if (entryTabIssue) entryTabIssue.addEventListener("click", () => setEntryModalTab("issue"));
+  if (entryTabMeter) entryTabMeter.addEventListener("click", () => setEntryModalTab("meter"));
+  if (btnCancelSymptom) btnCancelSymptom.addEventListener("click", closeEntryModal);
+  if (btnClearSymptomSite && symptomSite) {
+    btnClearSymptomSite.addEventListener("click", () => { symptomSite.value = ""; symptomSite.focus(); });
+  }
+  if (btnClearSymptomSource && symptomSource) {
+    btnClearSymptomSource.addEventListener("click", () => { symptomSource.value = ""; symptomSource.focus(); });
+  }
+  if (btnSymptomReportAnother) {
+    btnSymptomReportAnother.addEventListener("click", () => {
+      selectedSymptoms.clear();
+      renderSymptomPills();
+      if (symptomNotes) symptomNotes.value = "";
+      if (symptomGuidanceCard) symptomGuidanceCard.hidden = true;
+      if (symptomForm) symptomForm.hidden = false;
+    });
+  }
+  if (btnSymptomToTesting) {
+    btnSymptomToTesting.addEventListener("click", () => {
+      closeEntryModal();
+      router.navigate("testing-guide");
+    });
+  }
+
+  if (symptomForm) {
+    symptomForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (symptomError) { symptomError.hidden = true; symptomError.textContent = ""; }
+      const showSymErr = (msg) => {
+        if (symptomError) { symptomError.hidden = false; symptomError.textContent = msg; }
+      };
+
+      const siteId = (symptomSite?.value || "").trim();
+      const sourceType = (symptomSource?.value || "").trim();
+      const symptoms = Array.from(selectedSymptoms);
+      const notes = (symptomNotes?.value || "").trim();
+
+      if (!siteId) { showSymErr("Please select an existing site or type a location."); return; }
+      if (siteId.includes("@") || /\d{10,}/.test(siteId.replace(/[\s\-()+]/g, ""))) {
+        showSymErr("Use a location label only (no email addresses or phone numbers).");
+        return;
+      }
+      if (!sourceType) { showSymErr("Please select a water source or type your own."); return; }
+      if (symptoms.length === 0) { showSymErr("Select at least one symptom or water issue."); return; }
+
+      if (btnSubmitSymptom) btnSubmitSymptom.disabled = true;
+      try {
+        const saved = await api.createReport({
+          site_id: siteId,
+          source_type: sourceType,
+          symptoms,
+          notes,
+        });
+        portalUI.refreshReports();
+
+        // Show Instant Actionable Guidance Card inside modal (never overwrites numeric telemetry)
+        if (symptomGuidanceSummary) {
+          symptomGuidanceSummary.textContent =
+            `${saved.site_id} (${saved.source_type}) — ${saved.symptoms.join(", ")}. Recorded as CROWD_OBSERVATION, separate from verified meter data.`;
+        }
+        if (symptomGuidanceList) {
+          symptomGuidanceList.textContent = "";
+          saved.symptoms.forEach((sym) => {
+            const li = document.createElement("li");
+            const strong = document.createElement("strong");
+            strong.textContent = `${sym}: `;
+            const span = document.createElement("span");
+            span.textContent = SYMPTOM_GUIDANCE[sym] || "Check tank cleanliness, filter service dates, and consider official BIS lab testing.";
+            li.appendChild(strong);
+            li.appendChild(span);
+            symptomGuidanceList.appendChild(li);
+          });
+        }
+        if (btnSymptomWa) {
+          const waMsg = [
+            `HydroGuard B16 Resident Water Issue Report`,
+            `Location: ${saved.site_id} (${saved.source_type})`,
+            `Reported Issues: ${saved.symptoms.join(", ")}`,
+            notes ? `Notes: ${notes}` : "",
+            `Kindly inspect the filter/tank status and share an update.`,
+            `Testing & Escalation Guide: ${window.location.origin}/#/testing-guide`,
+          ].filter(Boolean).join("\n");
+          btnSymptomWa.setAttribute("href", buildWhatsAppUrl(waMsg));
+        }
+
+        symptomForm.hidden = true;
+        if (symptomGuidanceCard) symptomGuidanceCard.hidden = false;
+        toast("Issue report submitted (CROWD OBSERVATION).", "success");
+      } catch (err) {
+        showSymErr(err.message || "Failed to submit symptom report.");
+      } finally {
+        if (btnSubmitSymptom) btnSubmitSymptom.disabled = false;
+      }
+    });
+  }
+
+  // ---- About Project (1BCP308 Batch B16) Slide-Over Drawer ----
+  const aboutDrawer = document.getElementById("about-drawer");
+  const aboutBackdrop = document.getElementById("about-drawer-backdrop");
+  const btnAboutSidebar = document.getElementById("btn-about-project");
+  const btnAboutTop = document.getElementById("btn-about-project-top");
+  const btnCloseAbout = document.getElementById("btn-close-about-drawer");
+
+  function openAboutDrawer() {
+    if (aboutBackdrop) aboutBackdrop.hidden = false;
+    if (aboutDrawer) aboutDrawer.hidden = false;
+  }
+  function closeAboutDrawer() {
+    if (aboutBackdrop) aboutBackdrop.hidden = true;
+    if (aboutDrawer) aboutDrawer.hidden = true;
+  }
+  if (btnAboutSidebar) btnAboutSidebar.addEventListener("click", openAboutDrawer);
+  if (btnAboutTop) btnAboutTop.addEventListener("click", openAboutDrawer);
+  if (btnCloseAbout) btnCloseAbout.addEventListener("click", closeAboutDrawer);
+  if (aboutBackdrop) aboutBackdrop.addEventListener("click", closeAboutDrawer);
+
+  // Bind shared EN / Kannada language toggle buttons across Pages 1 & 2
+  bindLangToggleButtons();
+
   const waterGuideUI = initWaterGuideUI({
     onTestInSimulator: (sample) => {
       simUI.loadSample(sample);
@@ -1478,7 +1695,8 @@ document.addEventListener("DOMContentLoaded", () => {
         "success"
       );
     },
-    onOpenEntryModal: (sample) => openEntryModal(sample),
+    onOpenEntryModal: (sample) => openEntryModal(sample, "meter"),
+    onOpenReportModal: (sample) => openEntryModal(sample, "issue"),
   });
 
   const testingGuideUI = initTestingGuideUI({

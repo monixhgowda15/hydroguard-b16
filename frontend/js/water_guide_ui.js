@@ -7,6 +7,9 @@
  * Strict 1BCP308 compliance: mirrors packet.data_source directly, never blends sources.
  */
 
+import { api } from "./api.js";
+import { I18N, getLang } from "./i18n_kn.js";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function el(tag, attrs = {}, children = []) {
@@ -417,7 +420,10 @@ function buildPlainEnglishSummary(sample) {
 // Module Initializer
 // ---------------------------------------------------------------------------
 
-export function initWaterGuideUI({ onTestInSimulator, onOpenEntryModal } = {}) {
+export function initWaterGuideUI({ onTestInSimulator, onOpenEntryModal, onOpenReportModal } = {}) {
+  const pageTitle = document.getElementById("title-water-guide");
+  const pageSubtitle = pageTitle ? pageTitle.nextElementSibling : null;
+  const translatorKicker = document.querySelector("#guide-translator .guide-translator-kicker");
   const translatorBox = document.getElementById("guide-translator");
   const translatorHeadline = document.getElementById("guide-translator-headline");
   const translatorText = document.getElementById("guide-translator-text");
@@ -429,6 +435,28 @@ export function initWaterGuideUI({ onTestInSimulator, onOpenEntryModal } = {}) {
   const chipTemp = document.getElementById("guide-chip-temp");
   const btnTestSim = document.getElementById("btn-guide-test-sim");
   const btnEnterData = document.getElementById("btn-guide-enter-data");
+  const lblEnterData = document.getElementById("lbl-guide-enter-data");
+  const btnReportIssue = document.getElementById("btn-guide-report-issue");
+  const lblReportIssue = document.getElementById("lbl-guide-report-issue");
+  const roCalloutTitle = document.getElementById("heading-ro-callout");
+  const roCalloutBody = document.querySelector("#guide-sec-ro-callout .guide-ro-text");
+  const paramsHeading = document.getElementById("heading-guide-params");
+  const paramsSub = paramsHeading ? paramsHeading.nextElementSibling : null;
+
+  // Community Feedback Micro-Poll elements
+  const fbTitle = document.getElementById("heading-feedback-poll");
+  const fbSub = document.getElementById("feedback-subtitle");
+  const fbQ1Label = document.getElementById("feedback-q1-label");
+  const fbQ2Label = document.getElementById("feedback-q2-label");
+  const fbQ1Opts = document.getElementById("feedback-q1-opts");
+  const fbQ2Opts = document.getElementById("feedback-q2-opts");
+  const fbError = document.getElementById("feedback-error-msg");
+  const fbFormArea = document.getElementById("feedback-form-area");
+  const fbResultsArea = document.getElementById("feedback-results-area");
+  const fbThanksTitle = document.getElementById("feedback-thanks-title");
+  const fbThanksSub = document.getElementById("feedback-thanks-sub");
+  const fbBarsGrid = document.getElementById("feedback-bars-grid");
+  const btnFbSubmit = document.getElementById("btn-feedback-submit");
 
   const tabsContainer = document.getElementById("guide-category-tabs");
   const secMinerals = document.getElementById("guide-sec-minerals");
@@ -729,6 +757,214 @@ export function initWaterGuideUI({ onTestInSimulator, onOpenEntryModal } = {}) {
     });
   }
 
+  if (btnReportIssue) {
+    btnReportIssue.addEventListener("click", () => {
+      if (onOpenReportModal) onOpenReportModal(activeSample);
+    });
+  }
+
+  // ---- Community Feedback Micro-Poll (2 Clicks, Anonymous, MEASURED_FIELD) ----
+  const FEEDBACK_FLAG_KEY = "hydroguard_feedback_submitted";
+  let selectedQ1 = "";
+  let selectedQ2 = "";
+  let lastFeedbackSummary = null;
+
+  function renderFeedbackPillGroup(container, optionsObj, groupName, selectedVal, onPick) {
+    if (!container) return;
+    container.textContent = "";
+    Object.entries(optionsObj).forEach(([key, label]) => {
+      const btn = el("button", {
+        type: "button",
+        className: `feedback-pill ${selectedVal === key ? "is-selected" : ""}`,
+        role: "radio",
+        "aria-checked": selectedVal === key ? "true" : "false",
+        "data-group": groupName,
+        "data-value": key,
+        textContent: label,
+      });
+      btn.addEventListener("click", () => onPick(key));
+      container.appendChild(btn);
+    });
+  }
+
+  function renderFeedbackBars(summary, langPack) {
+    if (!fbBarsGrid || !summary) return;
+    fbBarsGrid.textContent = "";
+    const buildGroup = (heading, rows, labelMap) => {
+      const card = el("div", { className: "fb-bar-group" }, [
+        el("div", { className: "fb-bar-head" }, [
+          el("span", { textContent: heading }),
+          el("span", { className: "mono muted", textContent: `N = ${summary.total_responses}` }),
+        ]),
+      ]);
+      rows.forEach((r) => {
+        const fill = el("div", { className: "fb-bar-fill", style: `width: ${r.pct.toFixed(1)}%;` });
+        card.appendChild(
+          el("div", { className: "fb-bar-row" }, [
+            el("div", { className: "fb-bar-meta" }, [
+              el("span", { textContent: labelMap[r.key] || r.key }),
+              el("span", { className: "mono", textContent: `${r.count} (${r.pct.toFixed(1)}%)` }),
+            ]),
+            el("div", { className: "fb-bar-track" }, [fill]),
+          ])
+        );
+      });
+      return card;
+    };
+    fbBarsGrid.appendChild(buildGroup(langPack.poll.q1, summary.helpful_breakdown || [], langPack.poll.q1Opts));
+    fbBarsGrid.appendChild(buildGroup(langPack.poll.q2, summary.warden_action_breakdown || [], langPack.poll.q2Opts));
+  }
+
+  function renderFeedbackPollLanguage() {
+    const langPack = I18N.waterGuide[getLang()] || I18N.waterGuide.en;
+    if (fbTitle) fbTitle.textContent = langPack.poll.title;
+    if (fbSub) fbSub.textContent = langPack.poll.sub;
+    if (fbQ1Label) fbQ1Label.textContent = langPack.poll.q1;
+    if (fbQ2Label) fbQ2Label.textContent = langPack.poll.q2;
+    if (btnFbSubmit) btnFbSubmit.textContent = langPack.poll.submit;
+    if (fbThanksTitle) fbThanksTitle.textContent = langPack.poll.thanksTitle;
+    if (fbThanksSub) fbThanksSub.textContent = langPack.poll.thanksSub;
+    renderFeedbackPillGroup(fbQ1Opts, langPack.poll.q1Opts, "q1", selectedQ1, (k) => {
+      selectedQ1 = k;
+      if (fbError) fbError.hidden = true;
+      renderFeedbackPollLanguage();
+    });
+    renderFeedbackPillGroup(fbQ2Opts, langPack.poll.q2Opts, "q2", selectedQ2, (k) => {
+      selectedQ2 = k;
+      if (fbError) fbError.hidden = true;
+      renderFeedbackPollLanguage();
+    });
+    if (lastFeedbackSummary) renderFeedbackBars(lastFeedbackSummary, langPack);
+  }
+
+  function showFeedbackResults(summary) {
+    lastFeedbackSummary = summary;
+    if (fbFormArea) fbFormArea.hidden = true;
+    if (fbResultsArea) fbResultsArea.hidden = false;
+    renderFeedbackBars(summary, I18N.waterGuide[getLang()] || I18N.waterGuide.en);
+  }
+
+  if (btnFbSubmit) {
+    btnFbSubmit.addEventListener("click", async () => {
+      const langPack = I18N.waterGuide[getLang()] || I18N.waterGuide.en;
+      if (!selectedQ1 || !selectedQ2) {
+        if (fbError) {
+          fbError.textContent = langPack.poll.selectBoth;
+          fbError.hidden = false;
+        }
+        return;
+      }
+      btnFbSubmit.disabled = true;
+      try {
+        const res = await api.submitFeedback({
+          helpful_rating: selectedQ1,
+          will_ask_warden: selectedQ2,
+          language: getLang(),
+        });
+        try {
+          window.localStorage.setItem(FEEDBACK_FLAG_KEY, "1");
+        } catch {
+          // Ignore storage restrictions
+        }
+        showFeedbackResults(res);
+        window.dispatchEvent(new CustomEvent("hydroguard:feedback-updated", { detail: res }));
+      } catch (err) {
+        if (fbError) {
+          fbError.textContent = err.message || "Could not submit feedback right now.";
+          fbError.hidden = false;
+        }
+      } finally {
+        btnFbSubmit.disabled = false;
+      }
+    });
+  }
+
+  // ---- Bilingual EN / Kannada Rendering ----
+  function applyLanguage() {
+    const lang = getLang();
+    const pack = I18N.waterGuide[lang] || I18N.waterGuide.en;
+
+    if (pageTitle) pageTitle.textContent = pack.title;
+    if (pageSubtitle) pageSubtitle.textContent = pack.subtitle;
+    if (lblEnterData) lblEnterData.textContent = pack.enterBtn;
+    if (lblReportIssue) lblReportIssue.textContent = pack.reportBtn;
+    if (translatorKicker) translatorKicker.textContent = pack.translatorKicker;
+    if (btnTestSim) btnTestSim.textContent = pack.testSimBtn;
+
+    if (tabsContainer) {
+      tabsContainer.querySelectorAll(".guide-tab").forEach((btn) => {
+        const cat = btn.dataset.category;
+        if (cat && pack.tabs[cat]) btn.textContent = pack.tabs[cat];
+      });
+    }
+
+    if (roCalloutTitle) roCalloutTitle.textContent = pack.roCalloutTitle;
+    if (roCalloutBody) roCalloutBody.textContent = pack.roCalloutBody;
+    if (paramsHeading) paramsHeading.textContent = pack.paramsTitle;
+    if (paramsSub) paramsSub.textContent = pack.paramsSub;
+    if (btnToggleAllParams) {
+      btnToggleAllParams.textContent = allExpanded ? pack.collapseAll : pack.expandAll;
+    }
+
+    // Update 6 parameter cards cleanly via textContent
+    PARAMETER_GUIDES.forEach((p) => {
+      const ref = paramRefs[p.key];
+      const tr = pack.params[p.key];
+      if (!ref || !tr) return;
+      const nameNode = ref.card.querySelector(".param-name");
+      const defNode = ref.card.querySelector(".param-def");
+      if (nameNode) nameNode.textContent = tr.name;
+      if (defNode) defNode.textContent = tr.def;
+      const lowLabel = ref.card.querySelector(".tone-low .param-guidance-label");
+      const idealLabel = ref.card.querySelector(".tone-ideal .param-guidance-label");
+      const highLabel = ref.card.querySelector(".tone-high .param-guidance-label");
+      if (lowLabel) lowLabel.textContent = pack.lowLabel;
+      if (idealLabel) idealLabel.textContent = pack.idealLabel;
+      if (highLabel) highLabel.textContent = pack.highLabel;
+      const lowTxt = ref.card.querySelector(".tone-low .param-guidance-text");
+      const idealTxt = ref.card.querySelector(".tone-ideal .param-guidance-text");
+      const highTxt = ref.card.querySelector(".tone-high .param-guidance-text");
+      if (lowTxt) lowTxt.textContent = tr.tooLow;
+      if (idealTxt) idealTxt.textContent = tr.ideal;
+      if (highTxt) highTxt.textContent = tr.tooHigh;
+    });
+
+    // Update live translator headline & body for active language
+    const summary = buildPlainEnglishSummary(activeSample);
+    const tdsStr = activeSample.tds.toFixed(0);
+    const phStr = activeSample.ph.toFixed(2);
+    const turbStr = activeSample.turbidity.toFixed(1);
+    if (lang === "kn") {
+      if (translatorHeadline) {
+        translatorHeadline.textContent =
+          summary.tone === "unsafe"
+            ? pack.verdicts.unsafeHeadline
+            : activeSample.tds < 50
+              ? pack.verdicts.overHeadline
+              : summary.tone === "caution"
+                ? pack.verdicts.cautionHeadline
+                : pack.verdicts.safeHeadline;
+      }
+      if (translatorText) {
+        translatorText.textContent =
+          summary.tone === "unsafe"
+            ? pack.verdicts.unsafeBody(tdsStr, phStr, turbStr)
+            : activeSample.tds < 50
+              ? pack.verdicts.overBody(tdsStr, phStr, turbStr)
+              : summary.tone === "caution"
+                ? pack.verdicts.cautionBody(tdsStr, phStr, turbStr)
+                : pack.verdicts.safeBody(tdsStr, phStr, turbStr);
+      }
+    } else {
+      if (translatorHeadline) translatorHeadline.textContent = summary.headline;
+      if (translatorText) translatorText.textContent = summary.body;
+    }
+
+    renderFeedbackPollLanguage();
+  }
+
+  window.addEventListener("hydroguard:lang-changed", applyLanguage);
+
   function setLoadedDispenser(label, sourceType = "") {
     if (!dispenserPill) return;
     const cleanLabel = (label || "").trim();
@@ -770,17 +1006,37 @@ export function initWaterGuideUI({ onTestInSimulator, onOpenEntryModal } = {}) {
     lastRenderKey = key;
     activeSample = nextSample;
 
-    // Update top Plain-English Translator
+    // Update top Plain-English Translator (respects active EN / KN language)
     const summary = buildPlainEnglishSummary(activeSample);
+    const lang = getLang();
+    const pack = I18N.waterGuide[lang] || I18N.waterGuide.en;
     if (translatorBox) {
       const nextCls = `guide-translator tone-${summary.tone}`;
       if (translatorBox.className !== nextCls) translatorBox.className = nextCls;
     }
-    if (translatorHeadline && translatorHeadline.textContent !== summary.headline) {
-      translatorHeadline.textContent = summary.headline;
+    const nextHeadline = lang === "kn"
+      ? (summary.tone === "unsafe"
+          ? pack.verdicts.unsafeHeadline
+          : activeSample.tds < 50
+            ? pack.verdicts.overHeadline
+            : summary.tone === "caution"
+              ? pack.verdicts.cautionHeadline
+              : pack.verdicts.safeHeadline)
+      : summary.headline;
+    const nextBody = lang === "kn"
+      ? (summary.tone === "unsafe"
+          ? pack.verdicts.unsafeBody(activeSample.tds.toFixed(0), activeSample.ph.toFixed(2), activeSample.turbidity.toFixed(1))
+          : activeSample.tds < 50
+            ? pack.verdicts.overBody(activeSample.tds.toFixed(0), activeSample.ph.toFixed(2), activeSample.turbidity.toFixed(1))
+            : summary.tone === "caution"
+              ? pack.verdicts.cautionBody(activeSample.tds.toFixed(0), activeSample.ph.toFixed(2), activeSample.turbidity.toFixed(1))
+              : pack.verdicts.safeBody(activeSample.tds.toFixed(0), activeSample.ph.toFixed(2), activeSample.turbidity.toFixed(1)))
+      : summary.body;
+    if (translatorHeadline && translatorHeadline.textContent !== nextHeadline) {
+      translatorHeadline.textContent = nextHeadline;
     }
-    if (translatorText && translatorText.textContent !== summary.body) {
-      translatorText.textContent = summary.body;
+    if (translatorText && translatorText.textContent !== nextBody) {
+      translatorText.textContent = nextBody;
     }
     if (translatorSourceBadge && translatorSourceBadge.dataset.source !== activeSample.data_source) {
       const isMeas = activeSample.data_source === "MEASURED_FIELD";
@@ -825,12 +1081,25 @@ export function initWaterGuideUI({ onTestInSimulator, onOpenEntryModal } = {}) {
   buildParameterCards();
   buildFilterMapTable();
   setCategory("all");
+  applyLanguage();
   updateFromTelemetry({
     data_source: activeSample.data_source,
     readings: activeSample,
   });
 
+  // If this browser already submitted the 2-click poll, show live results directly
+  let alreadyVoted = false;
+  try {
+    alreadyVoted = window.localStorage.getItem(FEEDBACK_FLAG_KEY) === "1";
+  } catch {
+    alreadyVoted = false;
+  }
+  if (alreadyVoted) {
+    api.getFeedbackSummary().then(showFeedbackResults).catch(() => {});
+  }
+
   return {
+    updateFromSample: updateFromTelemetry,
     updateFromTelemetry,
     setLoadedDispenser,
   };

@@ -11,6 +11,7 @@ Data Integrity Rule (1BCP308): Seeds ONLY clearly labeled
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -145,6 +146,17 @@ def _migrate_maintenance_sites(conn: sqlite3.Connection) -> None:
         )
 
 
+def _migrate_field_logs(conn: sqlite3.Connection) -> None:
+    """Safely add verification_tier column to legacy field_logs tables idempotently."""
+    existing_cols = {
+        row[1] for row in conn.execute("PRAGMA table_info(field_logs)").fetchall()
+    }
+    if "verification_tier" not in existing_cols:
+        conn.execute(
+            "ALTER TABLE field_logs ADD COLUMN verification_tier TEXT NOT NULL DEFAULT 'TEAM_VERIFIED'"
+        )
+
+
 def _validate_iso_date(field: str, value: str) -> str:
     try:
         date.fromisoformat(value)
@@ -178,7 +190,38 @@ def init_db(db_path: Optional[Path | str] = None) -> Path:
                 chlorine REAL NOT NULL,
                 notes TEXT NOT NULL DEFAULT '',
                 data_source TEXT NOT NULL
-                    CHECK(data_source IN ('MEASURED_FIELD', 'SIMULATED_ESTIMATED'))
+                    CHECK(data_source IN ('MEASURED_FIELD', 'SIMULATED_ESTIMATED')),
+                verification_tier TEXT NOT NULL DEFAULT 'TEAM_VERIFIED'
+                    CHECK(verification_tier IN ('TEAM_VERIFIED', 'RESIDENT_LOGGED'))
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS symptom_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                site_id TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                symptoms_json TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                data_source TEXT NOT NULL DEFAULT 'CROWD_OBSERVATION'
+                    CHECK(data_source = 'CROWD_OBSERVATION'),
+                status TEXT NOT NULL DEFAULT 'OPEN'
+                    CHECK(status IN ('OPEN', 'ACKNOWLEDGED')),
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS community_feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                helpful_rating TEXT NOT NULL
+                    CHECK(helpful_rating IN ('YES_CLEARLY', 'SOMEWHAT', 'NOT_REALLY')),
+                will_ask_warden TEXT NOT NULL
+                    CHECK(will_ask_warden IN ('YES_DEFINITELY', 'MAYBE', 'ALREADY_KNOW')),
+                language TEXT NOT NULL DEFAULT 'en',
+                created_at TEXT NOT NULL
             )
             """
         )
@@ -204,12 +247,44 @@ def init_db(db_path: Optional[Path | str] = None) -> Path:
                 last_tank_clean_date TEXT NOT NULL,
                 notes TEXT NOT NULL DEFAULT '',
                 data_source TEXT NOT NULL
-                    CHECK(data_source IN ('MEASURED_FIELD', 'SIMULATED_ESTIMATED'))
+                    CHECK(data_source IN ('MEASURED_FIELD', 'SIMULATED_ESTIMATED')),
+                verification_tier TEXT NOT NULL DEFAULT 'TEAM_VERIFIED'
+                    CHECK(verification_tier IN ('TEAM_VERIFIED', 'RESIDENT_LOGGED'))
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS symptom_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                site_id TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                symptoms_json TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                data_source TEXT NOT NULL DEFAULT 'CROWD_OBSERVATION'
+                    CHECK(data_source = 'CROWD_OBSERVATION'),
+                status TEXT NOT NULL DEFAULT 'OPEN'
+                    CHECK(status IN ('OPEN', 'ACKNOWLEDGED')),
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS community_feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                helpful_rating TEXT NOT NULL
+                    CHECK(helpful_rating IN ('YES_CLEARLY', 'SOMEWHAT', 'NOT_REALLY')),
+                will_ask_warden TEXT NOT NULL
+                    CHECK(will_ask_warden IN ('YES_DEFINITELY', 'MAYBE', 'ALREADY_KNOW')),
+                language TEXT NOT NULL DEFAULT 'en',
+                created_at TEXT NOT NULL
             )
             """
         )
 
-        # Safe idempotent migration for pre-existing hydroguard.db schemas
+        # Safe idempotent migrations for pre-existing hydroguard.db schemas
+        _migrate_field_logs(conn)
         _migrate_maintenance_sites(conn)
 
         # Seed maintenance_sites ONLY if table is empty (idempotent)
@@ -431,13 +506,17 @@ def create_field_log(
     Never creates or modifies rows in ``maintenance_sites`` (Admin-only).
     """
     ts = payload.get("timestamp") or datetime.now(timezone.utc).isoformat()
+    tier = payload.get("verification_tier") or "TEAM_VERIFIED"
+    if tier not in ("TEAM_VERIFIED", "RESIDENT_LOGGED"):
+        tier = "RESIDENT_LOGGED"
     with _connect(db_path) as conn:
         cursor = conn.execute(
             """
             INSERT INTO field_logs (
                 timestamp, site_id, source_type, raw_tds, post_tds,
-                raw_ph, post_ph, turbidity, hardness, chlorine, notes, data_source
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                raw_ph, post_ph, turbidity, hardness, chlorine, notes, data_source,
+                verification_tier
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 ts,
@@ -452,6 +531,7 @@ def create_field_log(
                 float(payload.get("chlorine", 0.3)),
                 payload.get("notes", ""),
                 payload["data_source"],
+                tier,
             ),
         )
         new_id = cursor.lastrowid
@@ -730,4 +810,207 @@ def delete_site(
             "deleted": True,
             "site_id": existing["site_id"],
             "data_source": existing["data_source"],
+        }
+
+
+# ---------------------------------------------------------------------------
+# Resident Symptom / Issue Reports (CROWD_OBSERVATION — isolated from logs)
+# ---------------------------------------------------------------------------
+
+
+def _serialize_report_row(row: sqlite3.Row) -> dict[str, Any]:
+    raw_symptoms = row["symptoms_json"]
+    try:
+        parsed = json.loads(raw_symptoms)
+        symptoms = [str(s) for s in parsed] if isinstance(parsed, list) else []
+    except (ValueError, TypeError):
+        symptoms = []
+    return {
+        "id": int(row["id"]),
+        "site_id": row["site_id"],
+        "source_type": row["source_type"],
+        "symptoms": symptoms,
+        "notes": row["notes"] or "",
+        "data_source": "CROWD_OBSERVATION",
+        "status": row["status"],
+        "created_at": row["created_at"],
+    }
+
+
+def create_symptom_report(
+    payload: dict[str, Any], db_path: Optional[Path | str] = None
+) -> dict[str, Any]:
+    created_at = datetime.now(timezone.utc).isoformat()
+    symptoms_json = json.dumps(list(payload["symptoms"]), ensure_ascii=False)
+    with _connect(db_path) as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO symptom_reports (
+                site_id, source_type, symptoms_json, notes, data_source, status, created_at
+            ) VALUES (?, ?, ?, ?, 'CROWD_OBSERVATION', 'OPEN', ?)
+            """,
+            (
+                payload["site_id"],
+                payload["source_type"],
+                symptoms_json,
+                payload.get("notes", ""),
+                created_at,
+            ),
+        )
+        new_id = cursor.lastrowid
+        row = conn.execute(
+            "SELECT * FROM symptom_reports WHERE id = ?", (new_id,)
+        ).fetchone()
+        conn.commit()
+    return _serialize_report_row(row)
+
+
+def list_symptom_reports(
+    site_id: Optional[str] = None, db_path: Optional[Path | str] = None
+) -> dict[str, Any]:
+    sql = "SELECT * FROM symptom_reports"
+    params: list[Any] = []
+    if site_id:
+        sql += " WHERE site_id = ?"
+        params.append(site_id)
+    sql += " ORDER BY id DESC"
+    with _connect(db_path) as conn:
+        rows = conn.execute(sql, params).fetchall()
+    reports = [_serialize_report_row(r) for r in rows]
+    open_count = sum(1 for r in reports if r["status"] == "OPEN")
+    return {
+        "data_source": "CROWD_OBSERVATION",
+        "total": len(reports),
+        "open_count": open_count,
+        "reports": reports,
+    }
+
+
+def verify_symptom_report(
+    report_id: int, db_path: Optional[Path | str] = None
+) -> Optional[dict[str, Any]]:
+    with _connect(db_path) as conn:
+        existing = conn.execute(
+            "SELECT * FROM symptom_reports WHERE id = ?", (report_id,)
+        ).fetchone()
+        if existing is None:
+            return None
+        conn.execute(
+            "UPDATE symptom_reports SET status = 'ACKNOWLEDGED' WHERE id = ?",
+            (report_id,),
+        )
+        conn.commit()
+        updated = conn.execute(
+            "SELECT * FROM symptom_reports WHERE id = ?", (report_id,)
+        ).fetchone()
+    return _serialize_report_row(updated)
+
+
+def delete_symptom_report(
+    report_id: int, db_path: Optional[Path | str] = None
+) -> Optional[dict[str, Any]]:
+    with _connect(db_path) as conn:
+        existing = conn.execute(
+            "SELECT id, data_source FROM symptom_reports WHERE id = ?", (report_id,)
+        ).fetchone()
+        if existing is None:
+            return None
+        conn.execute("DELETE FROM symptom_reports WHERE id = ?", (report_id,))
+        conn.commit()
+        return {
+            "deleted": True,
+            "id": int(existing["id"]),
+            "data_source": existing["data_source"],
+        }
+
+
+# ---------------------------------------------------------------------------
+# Anonymous Community Feedback Micro-Poll (MEASURED_FIELD)
+# ---------------------------------------------------------------------------
+
+_HELPFUL_KEYS = ("YES_CLEARLY", "SOMEWHAT", "NOT_REALLY")
+_WARDEN_KEYS = ("YES_DEFINITELY", "MAYBE", "ALREADY_KNOW")
+
+
+def _pct_round(count: int, total: int) -> float:
+    if total <= 0:
+        return 0.0
+    return round((count / total) * 100.0, 1)
+
+
+def get_feedback_summary(db_path: Optional[Path | str] = None) -> dict[str, Any]:
+    with _connect(db_path) as conn:
+        total = int(conn.execute("SELECT COUNT(*) FROM community_feedback").fetchone()[0])
+        helpful_rows = conn.execute(
+            "SELECT helpful_rating, COUNT(*) AS cnt FROM community_feedback GROUP BY helpful_rating"
+        ).fetchall()
+        warden_rows = conn.execute(
+            "SELECT will_ask_warden, COUNT(*) AS cnt FROM community_feedback GROUP BY will_ask_warden"
+        ).fetchall()
+
+    h_map = {r["helpful_rating"]: int(r["cnt"]) for r in helpful_rows}
+    w_map = {r["will_ask_warden"]: int(r["cnt"]) for r in warden_rows}
+
+    helpful_breakdown = [
+        {"key": k, "count": h_map.get(k, 0), "pct": _pct_round(h_map.get(k, 0), total)}
+        for k in _HELPFUL_KEYS
+    ]
+    warden_action_breakdown = [
+        {"key": k, "count": w_map.get(k, 0), "pct": _pct_round(w_map.get(k, 0), total)}
+        for k in _WARDEN_KEYS
+    ]
+
+    return {
+        "data_source": "MEASURED_FIELD",
+        "total_responses": total,
+        "helpful_breakdown": helpful_breakdown,
+        "warden_action_breakdown": warden_action_breakdown,
+    }
+
+
+def create_feedback(
+    payload: dict[str, Any], db_path: Optional[Path | str] = None
+) -> dict[str, Any]:
+    created_at = datetime.now(timezone.utc).isoformat()
+    lang = (payload.get("language") or "en").strip().lower()
+    if lang not in ("en", "kn"):
+        lang = "en"
+    with _connect(db_path) as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO community_feedback (helpful_rating, will_ask_warden, language, created_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (
+                payload["helpful_rating"],
+                payload["will_ask_warden"],
+                lang,
+                created_at,
+            ),
+        )
+        new_id = int(cursor.lastrowid)
+        conn.commit()
+    summary = get_feedback_summary(db_path=db_path)
+    return {
+        "id": new_id,
+        "created_at": created_at,
+        **summary,
+    }
+
+
+def delete_feedback(
+    feedback_id: int, db_path: Optional[Path | str] = None
+) -> Optional[dict[str, Any]]:
+    with _connect(db_path) as conn:
+        existing = conn.execute(
+            "SELECT id FROM community_feedback WHERE id = ?", (feedback_id,)
+        ).fetchone()
+        if existing is None:
+            return None
+        conn.execute("DELETE FROM community_feedback WHERE id = ?", (feedback_id,))
+        conn.commit()
+        return {
+            "deleted": True,
+            "id": int(existing["id"]),
+            "data_source": "MEASURED_FIELD",
         }

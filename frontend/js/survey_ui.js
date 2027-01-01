@@ -8,6 +8,7 @@
  */
 
 import { api } from "./api.js";
+import { I18N } from "./i18n_kn.js";
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -98,6 +99,8 @@ export function initSurveyUI({ toast } = {}) {
   const paradoxStats = document.getElementById("survey-paradox-stats");
   const breakdownBody = document.getElementById("survey-breakdown-tbody");
   const overlapNote = document.getElementById("survey-overlap-note");
+  const liveFbBadge = document.getElementById("survey-fb-count-badge");
+  const liveFbBars = document.getElementById("survey-live-feedback-bars");
 
   const chartSpecs = {
     q1: { canvasId: "survey-chart-q1", fallbackId: "survey-fb-q1" },
@@ -420,7 +423,61 @@ export function initSurveyUI({ toast } = {}) {
     renderCharts(data);
   }
 
+  function renderLiveFeedback(summary) {
+    if (!liveFbBars || !summary) return;
+    if (liveFbBadge) {
+      liveFbBadge.textContent = `N = ${summary.total_responses} response${summary.total_responses === 1 ? "" : "s"}`;
+    }
+    liveFbBars.textContent = "";
+    const enPoll = I18N.waterGuide.en.poll;
+    const makeGroup = (title, items, labels) => {
+      const box = el("div", { className: "fb-bar-group" }, [
+        el("div", { className: "fb-bar-head" }, [
+          el("span", { textContent: title }),
+          el("span", { className: "mono muted", textContent: `N = ${summary.total_responses}` }),
+        ]),
+      ]);
+      if (summary.total_responses === 0) {
+        box.appendChild(el("div", { className: "muted", textContent: "No QR visitor responses submitted yet." }));
+        return box;
+      }
+      items.forEach((r) => {
+        box.appendChild(
+          el("div", { className: "fb-bar-row" }, [
+            el("div", { className: "fb-bar-meta" }, [
+              el("span", { textContent: labels[r.key] || r.key }),
+              el("span", { className: "mono", textContent: `${r.count} (${r.pct.toFixed(1)}%)` }),
+            ]),
+            el("div", { className: "fb-bar-track" }, [
+              el("div", { className: "fb-bar-fill", style: `width: ${r.pct.toFixed(1)}%;` }),
+            ]),
+          ])
+        );
+      });
+      return box;
+    };
+    liveFbBars.appendChild(makeGroup(enPoll.q1, summary.helpful_breakdown || [], enPoll.q1Opts));
+    liveFbBars.appendChild(makeGroup(enPoll.q2, summary.warden_action_breakdown || [], enPoll.q2Opts));
+  }
+
+  async function loadLiveFeedback() {
+    try {
+      const fb = await api.getFeedbackSummary();
+      renderLiveFeedback(fb);
+    } catch {
+      if (liveFbBars) {
+        liveFbBars.textContent = "";
+        liveFbBars.appendChild(el("div", { className: "muted", textContent: "Live community feedback unavailable offline." }));
+      }
+    }
+  }
+
+  window.addEventListener("hydroguard:feedback-updated", (ev) => {
+    if (ev?.detail) renderLiveFeedback(ev.detail);
+  });
+
   async function load({ force = false } = {}) {
+    loadLiveFeedback();
     if (cachedData && !force) {
       renderCharts(cachedData);
       return;

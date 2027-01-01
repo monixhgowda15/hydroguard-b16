@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230F2940'/%3E%3Cpath d='M16 6C16 6 9 14.2 9 19a7 7 0 0 0 14 0c0-4.8-7-13-7-13z' fill='none' stroke='%2348C9D8' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12.5 19.5a3.5 3.5 0 0 0 3.5 3.5' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/tokens.css" />
   <link rel="stylesheet" href="/css/layout.css" />
   <link rel="stylesheet" href="/css/components.css" />
@@ -33,9 +33,10 @@
         </div>
       </div>
 
-      <div class="sidebar-section-label">Demo Workflow</div>
       <nav class="sidebar-nav" id="sidebar-nav">
         <div class="nav-active-pill" id="nav-active-pill" aria-hidden="true"></div>
+
+        <div class="sidebar-section-label">Community &amp; Residents</div>
 
         <a href="#/water-guide" class="nav-link" data-route="water-guide">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -57,43 +58,6 @@
           <span class="nav-step">02</span>
         </a>
 
-        <a href="#/overview" class="nav-link" data-route="overview">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-          </svg>
-          <span>Water Quality Overview</span>
-          <span class="nav-step">03</span>
-        </a>
-
-        <a href="#/hardware-twin" class="nav-link" data-route="hardware-twin">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="6" y="6" width="12" height="12" rx="2"></rect>
-            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
-            <rect x="9.5" y="9.5" width="5" height="5" rx="0.5"></rect>
-          </svg>
-          <span>Hardware Digital Twin</span>
-          <span class="nav-step">04</span>
-        </a>
-
-        <a href="#/filtration-sim" class="nav-link" data-route="filtration-sim">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-          </svg>
-          <span>Filtration Simulator</span>
-          <span class="nav-step">05</span>
-        </a>
-
-        <a href="#/maintenance" class="nav-link" data-route="maintenance">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-          </svg>
-          <span>Maintenance Tracker</span>
-          <span class="nav-step">06</span>
-        </a>
-
         <a href="#/pg-portal" class="nav-link" data-route="pg-portal">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7"></rect>
@@ -101,8 +65,8 @@
             <rect x="3" y="14" width="7" height="7"></rect>
             <path d="M14 14h3v3h-3zM18 14h3v3h-3zM14 18h3v3h-3zM19 19h2v2h-2z"></path>
           </svg>
-          <span>PG Portal &amp; Field Log</span>
-          <span class="nav-step">07</span>
+          <span>PG Transparency &amp; Log</span>
+          <span class="nav-step">03</span>
         </a>
 
         <a href="#/survey-insights" class="nav-link" data-route="survey-insights">
@@ -113,11 +77,54 @@
             <line x1="3" y1="20" x2="21" y2="20"></line>
           </svg>
           <span>Field Survey Insights</span>
+          <span class="nav-step">04</span>
+        </a>
+
+        <div class="sidebar-section-label is-secondary">Engineering Lab</div>
+
+        <a href="#/overview" class="nav-link" data-route="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>Water Quality Diagnostics</span>
+          <span class="nav-step">05</span>
+        </a>
+
+        <a href="#/hardware-twin" class="nav-link" data-route="hardware-twin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+            <rect x="9.5" y="9.5" width="5" height="5" rx="0.5"></rect>
+          </svg>
+          <span>Hardware Digital Twin</span>
+          <span class="nav-step">06</span>
+        </a>
+
+        <a href="#/filtration-sim" class="nav-link" data-route="filtration-sim">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          <span>Filtration Simulator</span>
+          <span class="nav-step">07</span>
+        </a>
+
+        <a href="#/maintenance" class="nav-link" data-route="maintenance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+          </svg>
+          <span>Maintenance Tracker</span>
           <span class="nav-step">08</span>
         </a>
       </nav>
 
       <div class="sidebar-footer">
+        <button type="button" id="btn-about-project" class="about-sidebar-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+          <span>About Project &middot; 1BCP308</span>
+        </button>
         <div class="auth-panel" id="sidebar-auth-panel">
           <span id="auth-role-badge" class="badge auth-role-badge is-public">Public View</span>
           <button type="button" id="btn-auth-toggle" class="auth-toggle-btn" title="Sign in as Admin to manage PGs and delete logs">
@@ -179,6 +186,10 @@
             <span id="conn-dot" class="conn-dot is-sim"></span>
             <span id="conn-label" class="conn-label">Connecting...</span>
           </div>
+          <button type="button" id="btn-about-project-top" class="topbar-about-btn" title="About HydroGuard B16 (1BCP308 Batch B16)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            <span>About</span>
+          </button>
         </div>
       </header>
 
@@ -410,9 +421,9 @@
           </div>
 
           <div class="page-flow-footer">
-            <a href="#/testing-guide" class="btn">
+            <a href="#/survey-insights" class="btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-              <span>Previous: Water Testing &amp; Authority Guide</span>
+              <span>Previous: Field Survey Insights</span>
             </a>
             <a href="#/hardware-twin" class="btn btn-navy">
               <span>Next Step: Hardware Digital Twin</span>
@@ -879,9 +890,9 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
               <span>Previous: Filtration Simulator</span>
             </a>
-            <a href="#/pg-portal" class="btn btn-navy">
-              <span>Next Step: PG Portal &amp; Field Log</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            <a href="#/water-guide" class="btn btn-navy">
+              <span>Return to Water &amp; Nutrients Guide</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
             </a>
           </div>
         </section>
@@ -902,7 +913,11 @@
               </button>
               <button type="button" class="btn btn-primary btn-sm" id="btn-print-sticker">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                <span>Print Sticker / Save PDF</span>
+                <span>Print Dispenser Sticker</span>
+              </button>
+              <button type="button" class="btn btn-navy btn-sm" id="btn-print-tech-sheet">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
+                <span>Print A4 Technician Log Sheet</span>
               </button>
             </div>
           </div>
@@ -1003,8 +1018,14 @@
                 </div>
               </div>
 
+              <!-- 2-Tab Logbook Switcher: Numeric Field Readings vs Crowd Symptom Reports -->
+              <div class="guide-tabs portal-log-tabs" role="tablist" aria-label="Switch logbook data tier">
+                <button type="button" id="portal-tab-logs" class="guide-tab is-active" role="tab" aria-selected="true">Numeric Field Readings</button>
+                <button type="button" id="portal-tab-reports" class="guide-tab" role="tab" aria-selected="false">Resident Symptom Reports <span id="portal-reports-badge" class="badge badge-caution" style="margin-left: 6px;">0</span></button>
+              </div>
+
               <!-- Logs Table -->
-              <div class="card">
+              <div id="portal-panel-logs" class="card">
                 <div class="card-header">
                   <div class="card-title-group">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
@@ -1026,7 +1047,7 @@
                     <thead>
                       <tr>
                         <th>Site</th>
-                        <th>Source</th>
+                        <th>Source &amp; Tier</th>
                         <th>TDS (R/P)</th>
                         <th>pH (R/P)</th>
                         <th>Turb</th>
@@ -1038,6 +1059,37 @@
                       <tr><td colspan="7" class="muted">Loading SQLite logs...</td></tr>
                     </tbody>
                   </table>
+                </div>
+              </div>
+
+              <!-- Separate Resident Symptom Reports Table (CROWD_OBSERVATION) -->
+              <div id="portal-panel-reports" class="card" hidden>
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <h2 class="card-title">Resident Symptom Reports</h2>
+                  </div>
+                  <span class="badge badge-caution">CROWD OBSERVATION</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table reports-table">
+                    <thead>
+                      <tr>
+                        <th>Site &amp; Source</th>
+                        <th>Reported Symptoms</th>
+                        <th>Notes</th>
+                        <th>Status</th>
+                        <th>Logged</th>
+                        <th class="admin-only"></th>
+                      </tr>
+                    </thead>
+                    <tbody id="reports-tbody">
+                      <tr><td colspan="6" class="muted">Loading crowd symptom reports...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="card-body-tight" style="border-top: 1px solid var(--color-border); background: var(--color-surface-muted);">
+                  <span class="hint-text">Crowd observations are strictly separated from numeric TDS/pH field readings and never alter BIS averages.</span>
                 </div>
               </div>
             </div>
@@ -1116,10 +1168,14 @@
                     <div class="stack-sm" style="gap: 4px;">
                       <div style="font-weight: 700; font-size: 0.8rem; color: var(--color-navy);">Scan for Live BIS Compliance</div>
                       <div class="muted" style="font-size: 0.72rem;" id="qr-card-url">https://hydroguard-b16.onrender.com/#/water-guide</div>
-                      <div class="qr-scan-caption" id="qr-scan-caption">Scans to Water &amp; Nutrients Guide (Page 1)</div>
+                      <div class="qr-scan-caption" id="qr-scan-caption">Scans to Water &amp; Nutrients Guide</div>
                       <div class="mono" style="font-size: 0.66rem; color: var(--color-text-muted);" id="qr-card-note">BIS IS 10500:2012 &middot; 1BCP308 Batch B16</div>
                     </div>
                   </div>
+                  <a id="btn-qr-whatsapp" href="https://wa.me/?text=" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm no-print" style="width: 100%;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                    <span>Share Status via WhatsApp</span>
+                  </a>
                 </div>
               </article>
 
@@ -1131,15 +1187,15 @@
                     <line x1="12" y1="8" x2="12.01" y2="8"></line>
                   </svg>
                 </span>
-                <span>New to TDS, pH, or minerals? <strong>Open Water &amp; Nutrients Guide (Page 1) &rarr;</strong></span>
+                <span>New to TDS, pH, or minerals? <strong>Open Water &amp; Nutrients Guide &rarr;</strong></span>
               </a>
             </div>
           </div>
 
           <div class="page-flow-footer">
-            <a href="#/maintenance" class="btn">
+            <a href="#/testing-guide" class="btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-              <span>Previous: Maintenance Tracker</span>
+              <span>Previous: Water Testing &amp; Authority Guide</span>
             </a>
             <a href="#/survey-insights" class="btn btn-navy">
               <span>Next Step: Field Survey Insights</span>
@@ -1158,11 +1214,18 @@
               <p class="page-subtitle">A plain-English guide to essential dissolved minerals, BIS IS 10500:2012 limits, and how HydroGuard B16 checks drinking water quality—designed for PG residents, guests, and evaluators.</p>
             </div>
             <div class="row-gap">
+              <div class="lang-toggle" role="group" aria-label="Language toggle">
+                <button type="button" class="lang-btn is-active" data-lang-choice="en" aria-pressed="true">EN</button>
+                <button type="button" class="lang-btn" data-lang-choice="kn" aria-pressed="false">&#3221;&#3240;&#3277;&#3240;&#3233;</button>
+              </div>
               <span class="badge badge-neutral">BIS IS 10500:2012</span>
-              <span class="badge badge-safe">PUBLIC GUIDE</span>
+              <button type="button" id="btn-guide-report-issue" class="btn btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <span id="lbl-guide-report-issue">Report a Water Issue</span>
+              </button>
               <button type="button" id="btn-guide-enter-data" class="btn btn-primary btn-sm btn-enter-data">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                <span>Enter Your Water Reading</span>
+                <span id="lbl-guide-enter-data">Enter Your Water Reading</span>
               </button>
             </div>
           </div>
@@ -1275,10 +1338,42 @@
               </div>
               <div id="guide-myth-grid" class="myth-grid"></div>
             </section>
+
+            <!-- 2-Question Anonymous Community Feedback Micro-Poll (MEASURED_FIELD) -->
+            <section id="guide-feedback-card" class="feedback-card" aria-labelledby="heading-feedback-poll">
+              <div class="feedback-card-head">
+                <div>
+                  <h2 id="heading-feedback-poll" class="feedback-title">Quick Community Feedback (2 Clicks &middot; Anonymous)</h2>
+                  <p id="feedback-subtitle" class="feedback-sub">Help us evaluate whether HydroGuard B16 makes drinking-water quality easier to understand.</p>
+                </div>
+                <span class="badge badge-measured">MEASURED (FIELD DATA)</span>
+              </div>
+              <div id="feedback-form-area" class="stack-sm">
+                <div class="feedback-q-group">
+                  <div id="feedback-q1-label" class="feedback-q-label">1. Did this guide help you understand your drinking water quality?</div>
+                  <div id="feedback-q1-opts" class="feedback-pill-row" role="radiogroup" aria-labelledby="feedback-q1-label"></div>
+                </div>
+                <div class="feedback-q-group">
+                  <div id="feedback-q2-label" class="feedback-q-label">2. Will you ask your PG warden/caretaker about the last filter or tank cleaning date?</div>
+                  <div id="feedback-q2-opts" class="feedback-pill-row" role="radiogroup" aria-labelledby="feedback-q2-label"></div>
+                </div>
+                <div class="row-between" style="margin-top: 4px;">
+                  <span id="feedback-error-msg" class="hint-text" style="color: var(--color-unsafe);" hidden></span>
+                  <button type="button" id="btn-feedback-submit" class="btn btn-primary btn-sm">Submit Feedback</button>
+                </div>
+              </div>
+              <div id="feedback-results-area" class="stack-sm" hidden>
+                <div class="feedback-thanks">
+                  <strong id="feedback-thanks-title">Thank you for your feedback!</strong>
+                  <span id="feedback-thanks-sub" class="muted">Your anonymous response is saved as live community evidence (MEASURED_FIELD).</span>
+                </div>
+                <div id="feedback-bars-grid" class="grid-2"></div>
+              </div>
+            </section>
           </div>
 
           <div class="page-flow-footer">
-            <span class="muted">Step 1 of 8 &middot; Water &amp; Nutrients Guide</span>
+            <span class="muted">Community Guide &middot; HydroGuard B16</span>
             <a href="#/testing-guide" class="btn btn-navy">
               <span>Next Step: Water Testing &amp; Authority Guide</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
@@ -1296,6 +1391,10 @@
               <p class="page-subtitle">Step-by-step official lab testing instructions, remediation playbooks when water fails BIS IS 10500:2012 limits, verified Bengaluru/Karnataka authority contacts, and a one-click complaint draft generator.</p>
             </div>
             <div class="row-gap">
+              <div class="lang-toggle" role="group" aria-label="Language toggle">
+                <button type="button" class="lang-btn is-active" data-lang-choice="en" aria-pressed="true">EN</button>
+                <button type="button" class="lang-btn" data-lang-choice="kn" aria-pressed="false">&#3221;&#3240;&#3277;&#3240;&#3233;</button>
+              </div>
               <span class="badge badge-neutral">BIS IS 10500:2012</span>
               <span class="badge badge-safe">PUBLIC GUIDE</span>
             </div>
@@ -1342,9 +1441,12 @@
                     </div>
                     <h3 id="testing-diag-title" class="testing-diag-title">Evaluating active water sample...</h3>
                   </div>
-                  <button type="button" id="btn-testing-sim-fix" class="btn btn-primary btn-sm">
-                    <span>Simulate Fix in Filtration Sim &rarr;</span>
-                  </button>
+                  <div class="row-gap">
+                    <a id="btn-testing-diag-wa" href="https://wa.me/?text=" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">Share Alert via WhatsApp</a>
+                    <button type="button" id="btn-testing-sim-fix" class="btn btn-primary btn-sm">
+                      <span>Simulate Fix in Filtration Sim &rarr;</span>
+                    </button>
+                  </div>
                 </div>
                 <p id="testing-diag-body" class="testing-diag-body">Reading the currently active water sample from HydroGuardState...</p>
                 <div id="testing-diag-links" class="row-gap"></div>
@@ -1420,6 +1522,7 @@
                   <span class="hint-text">Auto-fills client-side only — applicant name &amp; address are never uploaded or saved by HydroGuard.</span>
                   <div class="row-gap comp-actions">
                     <a id="btn-comp-gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open in Gmail</a>
+                    <a id="btn-comp-wa" href="https://wa.me/?text=" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">Share via WhatsApp</a>
                     <button type="button" id="btn-comp-copy" class="btn btn-sm btn-comp-copy">Copy Complaint Text</button>
                     <a id="btn-comp-mailto" href="mailto:" class="btn btn-ghost btn-sm">Other Mail App</a>
                   </div>
@@ -1433,8 +1536,8 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
               <span>Previous: Water &amp; Nutrients Guide</span>
             </a>
-            <a href="#/overview" class="btn btn-navy">
-              <span>Next Step: Water Quality Overview</span>
+            <a href="#/pg-portal" class="btn btn-navy">
+              <span>Next Step: PG Transparency &amp; Log</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </a>
           </div>
@@ -1634,16 +1737,36 @@
                 <div id="survey-overlap-note" class="hint-text"></div>
               </div>
             </div>
+
+            <!-- Live Post-Implementation Community Feedback (Separated from Baseline N=41) -->
+            <div id="survey-live-feedback" class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                  <h3 class="card-title">Live Post-Implementation Community Feedback</h3>
+                </div>
+                <div class="row-gap">
+                  <span id="survey-fb-count-badge" class="badge badge-neutral">N = 0 responses</span>
+                  <span class="badge badge-measured">MEASURED_FIELD</span>
+                </div>
+              </div>
+              <div class="card-body stack-sm">
+                <p class="hint-text" style="margin: 0;">Strictly separated from the Baseline Pre-Implementation Survey (N = 41, 29–30 Dec 2026) above. Collects anonymous 2-click responses from QR visitors on Water &amp; Nutrients Guide.</p>
+                <div id="survey-live-feedback-bars" class="grid-2">
+                  <div class="muted">Loading live community poll...</div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="page-flow-footer">
             <a href="#/pg-portal" class="btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-              <span>Previous: PG Portal &amp; Field Log</span>
+              <span>Previous: PG Transparency &amp; Log</span>
             </a>
-            <a href="#/water-guide" class="btn btn-navy">
-              <span>Return to Water &amp; Nutrients Guide</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <a href="#/overview" class="btn btn-navy">
+              <span>Next Step: Engineering Lab Diagnostics</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </a>
           </div>
         </section>
@@ -1809,101 +1932,184 @@
     </div>
   </div>
 
-  <!-- Public Quick Water Data Entry Modal -->
+  <!-- Dual-Mode Public Modal: Report Issue (No Meter) OR Enter Meter Reading -->
   <div id="water-entry-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="water-entry-modal-title">
     <div class="modal-dialog modal-dialog-form">
       <div class="modal-header">
         <div>
-          <strong id="water-entry-modal-title" style="font-size: 0.92rem;">Enter Your Water Reading</strong>
-          <div class="mono" style="font-size: 0.68rem; color: #9FD9E3;">Available to Public &amp; Admin &middot; Redirects to Overview and syncs all 8 pages</div>
+          <strong id="water-entry-modal-title" style="font-size: 0.92rem;">Report Issue or Enter Water Reading</strong>
+          <div class="mono" style="font-size: 0.68rem; color: #9FD9E3;">Public &amp; Admin &middot; Crowd observations stay separated from numeric TDS/pH logs</div>
         </div>
         <button type="button" class="btn-console" id="btn-close-entry-modal">Close</button>
       </div>
-      <form id="water-entry-form" novalidate>
-        <div class="modal-form-body stack-sm">
-          <div id="entry-form-error" class="modal-error-banner" hidden></div>
 
-          <div class="form-grid-3">
-            <div class="form-field">
-              <label for="entry-site">Site / Location *</label>
-              <div class="combobox-wrap">
-                <input id="entry-site" type="text" class="form-control combobox-input" list="hydroguard-site-options" maxlength="80" autocomplete="off" required value="PG-1 (V.V. Puram)" placeholder="e.g., Home Tap - Jayanagar" />
-                <button type="button" id="btn-clear-entry-site" class="combobox-clear" aria-label="Clear site or location" title="Clear">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
+      <!-- 2-Tab Mode Switcher -->
+      <div class="entry-mode-tabs" role="tablist" aria-label="Choose submission mode">
+        <button type="button" id="entry-tab-issue" class="entry-mode-tab is-active" role="tab" aria-selected="true">Report Issue (No Meter)</button>
+        <button type="button" id="entry-tab-meter" class="entry-mode-tab" role="tab" aria-selected="false">Enter Meter Reading (TDS / pH)</button>
+      </div>
+
+      <!-- Tab 1: Quick Symptom / Issue Report (No TDS Meter Needed) -->
+      <div id="symptom-report-panel">
+        <form id="symptom-report-form" novalidate>
+          <div class="modal-form-body stack-sm">
+            <div id="symptom-form-error" class="modal-error-banner" hidden></div>
+            <div class="symptom-tier-note">
+              <span class="badge badge-caution">CROWD OBSERVATION</span>
+              <span>Tagged as Crowd Observation — kept strictly separate from verified numeric meter data.</span>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="symptom-site">Site / Location *</label>
+                <div class="combobox-wrap">
+                  <input id="symptom-site" type="text" class="form-control combobox-input" list="hydroguard-site-options" maxlength="80" autocomplete="off" required value="PG-1 (V.V. Puram)" placeholder="e.g., Home Tap - Jayanagar" />
+                  <button type="button" id="btn-clear-symptom-site" class="combobox-clear" aria-label="Clear site or location" title="Clear">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  </button>
+                </div>
               </div>
-              <span class="hint-text">Select an existing site or type any custom location</span>
-            </div>
-            <div class="form-field">
-              <label for="entry-source-type">Water Source Type *</label>
-              <div class="combobox-wrap">
-                <input id="entry-source-type" type="text" class="form-control combobox-input" list="hydroguard-source-options" maxlength="60" autocomplete="off" required value="Borewell" placeholder="e.g., Apartment Sump" />
-                <button type="button" id="btn-clear-entry-source" class="combobox-clear" aria-label="Clear water source type" title="Clear">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
+              <div class="form-field">
+                <label for="symptom-source-type">Water Source Type *</label>
+                <div class="combobox-wrap">
+                  <input id="symptom-source-type" type="text" class="form-control combobox-input" list="hydroguard-source-options" maxlength="60" autocomplete="off" required value="Borewell" placeholder="e.g., RO Output" />
+                  <button type="button" id="btn-clear-symptom-source" class="combobox-clear" aria-label="Clear water source type" title="Clear">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  </button>
+                </div>
               </div>
-              <span class="hint-text">Select a source or type your own, e.g., Apartment Sump, Well Water</span>
             </div>
+
             <div class="form-field">
-              <label for="entry-data-source">Data Source Tag *</label>
-              <select id="entry-data-source" class="form-control" required>
-                <option value="MEASURED_FIELD">MEASURED_FIELD (Actual Test)</option>
-                <option value="SIMULATED_ESTIMATED">SIMULATED_ESTIMATED (Demo)</option>
-              </select>
+              <label>What did you notice? (Select 1–8) *</label>
+              <div id="symptom-pills-grid" class="symptom-pills-grid" role="group" aria-label="Observed water symptoms"></div>
+            </div>
+
+            <div class="form-field">
+              <label for="symptom-notes">Optional Short Notes (max 300 chars, no personal names/phones)</label>
+              <input id="symptom-notes" type="text" class="form-control" maxlength="300" placeholder="e.g., Noticed after evening tanker refill" />
             </div>
           </div>
-
-          <span id="entry-site-hint" class="hint-text">Saved to the Field Test Logbook via POST /api/logs (Public allowed). Custom locations never alter official Admin-managed PG dispenser profiles.</span>
-
-          <div class="form-grid-3">
-            <div class="form-field">
-              <label for="entry-raw-tds">Raw TDS (mg/L) *</label>
-              <input id="entry-raw-tds" type="number" class="form-control mono" min="0" max="10000" step="any" required value="780" />
-            </div>
-            <div class="form-field">
-              <label for="entry-post-tds">Purified / Tested TDS (mg/L)</label>
-              <input id="entry-post-tds" type="number" class="form-control mono" min="0" max="10000" step="any" placeholder="Optional (uses Raw TDS)" />
-            </div>
-            <div class="form-field">
-              <label for="entry-ph">pH (0–14) *</label>
-              <input id="entry-ph" type="number" class="form-control mono" min="0" max="14" step="0.01" required value="7.30" />
+          <div class="modal-footer">
+            <span class="hint-text">Does not overwrite numeric TDS/pH diagnostics.</span>
+            <div class="row-gap">
+              <button type="button" class="btn btn-sm" id="btn-cancel-symptom-modal">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-symptom">Submit Issue Report</button>
             </div>
           </div>
+        </form>
 
-          <div class="form-grid-3">
-            <div class="form-field">
-              <label for="entry-turb">Turbidity (NTU) *</label>
-              <input id="entry-turb" type="number" class="form-control mono" min="0" max="200" step="0.01" required value="0.8" />
-            </div>
-            <div class="form-field">
-              <label for="entry-hard">Total Hardness (mg/L) *</label>
-              <input id="entry-hard" type="number" class="form-control mono" min="0" max="5000" step="any" required value="120" />
-            </div>
-            <div class="form-field">
-              <label for="entry-chl">Free Residual Chlorine (mg/L) *</label>
-              <input id="entry-chl" type="number" class="form-control mono" min="0" max="20" step="0.01" required value="0.30" />
+        <!-- Post-Submit Instant Actionable Guidance Card -->
+        <div id="symptom-guidance-card" class="modal-form-body stack-md" hidden>
+          <div class="callout callout-caution" style="min-height: 0;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <div>
+              <strong>Report Logged (CROWD OBSERVATION)</strong>
+              <span id="symptom-guidance-summary">Your observation has been recorded separately from verified meter data.</span>
             </div>
           </div>
-
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="entry-temp">Water Temp (&deg;C) *</label>
-              <input id="entry-temp" type="number" class="form-control mono" min="0" max="60" step="0.1" required value="25.0" />
-            </div>
-            <div class="form-field">
-              <label for="entry-notes">Notes (anonymised, no names)</label>
-              <input id="entry-notes" type="text" class="form-control" maxlength="500" placeholder="e.g., Handheld TDS meter test at dispenser tap" />
+          <div class="stack-sm">
+            <h3 class="guide-section-title" style="font-size: 0.94rem;">Likely Causes &amp; Immediate Recommended Actions</h3>
+            <ul id="symptom-guidance-list" class="symptom-guidance-list"></ul>
+          </div>
+          <div class="row-between" style="padding-top: 8px; border-top: 1px solid var(--color-border);">
+            <button type="button" id="btn-symptom-report-another" class="btn btn-sm">Report Another Issue</button>
+            <div class="row-gap">
+              <a id="btn-symptom-wa" href="https://wa.me/?text=" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">Alert PG Warden on WhatsApp</a>
+              <button type="button" id="btn-symptom-to-testing" class="btn btn-navy btn-sm">Open Testing &amp; Authorities Guide &rarr;</button>
             </div>
           </div>
         </div>
-        <div class="modal-footer">
-          <span class="hint-text">Locked per tab so other cloud visitors cannot overwrite your numbers.</span>
-          <div class="row-gap">
-            <button type="button" class="btn btn-sm" id="btn-cancel-entry-modal">Cancel</button>
-            <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-entry">Analyze Across All Views</button>
+      </div>
+
+      <!-- Tab 2: Numeric Water Meter Reading (POST /api/logs -> #/overview) -->
+      <div id="meter-entry-panel" hidden>
+        <form id="water-entry-form" novalidate>
+          <div class="modal-form-body stack-sm">
+            <div id="entry-form-error" class="modal-error-banner" hidden></div>
+
+            <div class="form-grid-3">
+              <div class="form-field">
+                <label for="entry-site">Site / Location *</label>
+                <div class="combobox-wrap">
+                  <input id="entry-site" type="text" class="form-control combobox-input" list="hydroguard-site-options" maxlength="80" autocomplete="off" required value="PG-1 (V.V. Puram)" placeholder="e.g., Home Tap - Jayanagar" />
+                  <button type="button" id="btn-clear-entry-site" class="combobox-clear" aria-label="Clear site or location" title="Clear">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  </button>
+                </div>
+                <span class="hint-text">Select an existing site or type any custom location</span>
+              </div>
+              <div class="form-field">
+                <label for="entry-source-type">Water Source Type *</label>
+                <div class="combobox-wrap">
+                  <input id="entry-source-type" type="text" class="form-control combobox-input" list="hydroguard-source-options" maxlength="60" autocomplete="off" required value="Borewell" placeholder="e.g., Apartment Sump" />
+                  <button type="button" id="btn-clear-entry-source" class="combobox-clear" aria-label="Clear water source type" title="Clear">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  </button>
+                </div>
+                <span class="hint-text">Select a source or type your own, e.g., Apartment Sump, Well Water</span>
+              </div>
+              <div class="form-field">
+                <label for="entry-data-source">Data Source Tag *</label>
+                <select id="entry-data-source" class="form-control" required>
+                  <option value="MEASURED_FIELD">MEASURED_FIELD (Actual Test)</option>
+                  <option value="SIMULATED_ESTIMATED">SIMULATED_ESTIMATED (Demo)</option>
+                </select>
+              </div>
+            </div>
+
+            <span id="entry-site-hint" class="hint-text">Saved to the Field Test Logbook via POST /api/logs (Public allowed). Custom locations never alter official Admin-managed PG dispenser profiles.</span>
+
+            <div class="form-grid-3">
+              <div class="form-field">
+                <label for="entry-raw-tds">Raw TDS (mg/L) *</label>
+                <input id="entry-raw-tds" type="number" class="form-control mono" min="0" max="10000" step="any" required value="780" />
+              </div>
+              <div class="form-field">
+                <label for="entry-post-tds">Purified / Tested TDS (mg/L)</label>
+                <input id="entry-post-tds" type="number" class="form-control mono" min="0" max="10000" step="any" placeholder="Optional (uses Raw TDS)" />
+              </div>
+              <div class="form-field">
+                <label for="entry-ph">pH (0–14) *</label>
+                <input id="entry-ph" type="number" class="form-control mono" min="0" max="14" step="0.01" required value="7.30" />
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="form-field">
+                <label for="entry-turb">Turbidity (NTU) *</label>
+                <input id="entry-turb" type="number" class="form-control mono" min="0" max="200" step="0.01" required value="0.8" />
+              </div>
+              <div class="form-field">
+                <label for="entry-hard">Total Hardness (mg/L) *</label>
+                <input id="entry-hard" type="number" class="form-control mono" min="0" max="5000" step="any" required value="120" />
+              </div>
+              <div class="form-field">
+                <label for="entry-chl">Free Residual Chlorine (mg/L) *</label>
+                <input id="entry-chl" type="number" class="form-control mono" min="0" max="20" step="0.01" required value="0.30" />
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="entry-temp">Water Temp (&deg;C) *</label>
+                <input id="entry-temp" type="number" class="form-control mono" min="0" max="60" step="0.1" required value="25.0" />
+              </div>
+              <div class="form-field">
+                <label for="entry-notes">Notes (anonymised, no names)</label>
+                <input id="entry-notes" type="text" class="form-control" maxlength="500" placeholder="e.g., Handheld TDS meter test at dispenser tap" />
+              </div>
+            </div>
           </div>
-        </div>
-      </form>
+          <div class="modal-footer">
+            <span class="hint-text">Locked per tab so other cloud visitors cannot overwrite your numbers.</span>
+            <div class="row-gap">
+              <button type="button" class="btn btn-sm" id="btn-cancel-entry-modal">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-entry">Analyze Across All Views</button>
+            </div>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -1951,6 +2157,68 @@
     <option value="Mixed"></option>
     <option value="20L Water Can"></option>
   </datalist>
+
+  <!-- About Project (1BCP308 Batch B16) Slide-Over Drawer -->
+  <div id="about-drawer-backdrop" class="about-drawer-backdrop" hidden></div>
+  <aside id="about-drawer" class="about-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="about-drawer-title">
+    <div class="about-drawer-head">
+      <div>
+        <strong id="about-drawer-title" style="font-size: 0.98rem;">About HydroGuard B16</strong>
+        <div class="mono" style="font-size: 0.68rem; color: #9FD9E3;">1BCP308 &middot; Batch B16 &middot; BIT Bengaluru</div>
+      </div>
+      <button type="button" id="btn-close-about-drawer" class="btn-console">Close</button>
+    </div>
+    <div class="about-drawer-body stack-md">
+      <div class="about-block">
+        <span class="about-kicker mono">Course &amp; Institution</span>
+        <p class="about-text"><strong>Community Project (1BCP308)</strong> &middot; Semester III &middot; Dept. of Electronics Engineering &ndash; VLSI Design and Technology, Bangalore Institute of Technology (BIT), Bengaluru &middot; <strong>Batch B16</strong></p>
+      </div>
+
+      <div class="about-block">
+        <span class="about-kicker mono">UN SDG Mapping</span>
+        <div class="row-gap" style="margin-top: 6px;">
+          <span class="badge badge-measured">PRIMARY: SDG 6 &middot; Clean Water &amp; Sanitation</span>
+          <span class="badge badge-safe">SUPPORTING: SDG 3 &middot; Good Health &amp; Well-Being</span>
+        </div>
+      </div>
+
+      <div class="about-block">
+        <span class="about-kicker mono">Problem Statement</span>
+        <p class="about-text">Bengaluru PG residents rely heavily on shared RO/UV dispensers fed by mixed Cauvery, borewell, and tanker water, yet rarely see filter or tank maintenance records&mdash;resulting in both under-filtered high-TDS contamination and over-purified mineral-depleted water (&lt; 50 mg/L), evidenced by our <strong>N = 41</strong> resident survey (<strong>80.0%</strong> noticed water issues, <strong>68.3%</strong> suspected health discomfort).</p>
+      </div>
+
+      <div class="about-block">
+        <span class="about-kicker mono">3 Measurable Objectives (With Units)</span>
+        <ol class="about-list">
+          <li>Screen drinking water against <strong>BIS IS 10500:2012</strong> limits (<code>TDS 50–500 mg/L</code>, <code>pH 6.5–8.5</code>, <code>Turbidity &lt;= 5 NTU</code>, <code>Hardness &lt;= 200 mg/L</code>, <code>Residual Chlorine 0.2–1.0 mg/L</code>) and detect mineral depletion (<code>&lt; 50 mg/L</code>).</li>
+          <li>Model 5-stage filtration output, RO reject-water waste (<code>L/day</code> &amp; <code>L/month</code>), and preventive maintenance intervals (<code>days</code> &amp; <code>liters remaining</code>) across PG occupancies (<code>20–100+ residents</code>).</li>
+          <li>Provide QR-linked transparency, bilingual (<code>EN / ಕನ್ನಡ</code>) guidance, and resident escalation tools targeting <code>&gt;= 80%</code> resident acceptance (validated at <strong>87.8%</strong> in primary baseline survey, <code>N = 41</code>).</li>
+        </ol>
+      </div>
+
+      <div class="about-block">
+        <span class="about-kicker mono">1BCP308 Data Integrity Standard</span>
+        <div class="stack-sm" style="margin-top: 6px;">
+          <div class="about-tier-row"><span class="badge badge-measured">MEASURED_FIELD</span><span>Primary survey, verified meter readings, and live community feedback poll.</span></div>
+          <div class="about-tier-row"><span class="badge badge-caution">CROWD_OBSERVATION</span><span>Non-meter resident symptom/issue reports kept strictly separate from TDS/pH averages.</span></div>
+          <div class="about-tier-row"><span class="badge badge-sim">SIMULATED_ESTIMATED</span><span>Filtration train projections, filter-life estimates, and Digital Twin telemetry.</span></div>
+        </div>
+      </div>
+
+      <div class="about-block">
+        <span class="about-kicker mono">Batch B16 Team &amp; Individual Roles</span>
+        <ul class="about-team-list">
+          <li><strong>Monish Gowda G S</strong><span>Field &amp; Stakeholder Lead</span></li>
+          <li><strong>Mokshal K V</strong><span>Water Quality &amp; Sampling Lead</span></li>
+          <li><strong>P Prakash Reddy</strong><span>Software &amp; Filtration Logic Lead</span></li>
+          <li><strong>Bharath Kumar R</strong><span>Documentation, Analysis &amp; Activity Book Lead</span></li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Dedicated Hidden A4 Technician Log Sheet (Printed via body.printing-tech-sheet) -->
+  <section id="tech-log-print-sheet" class="tech-print-sheet" aria-hidden="true"></section>
 
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>

@@ -7,6 +7,9 @@
  * mirrors window.HydroGuardState.activeSample.data_source for 1BCP308 compliance.
  */
 
+import { buildWhatsAppUrl } from "./api.js";
+import { I18N, getLang } from "./i18n_kn.js";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function el(tag, attrs = {}, children = []) {
@@ -553,6 +556,7 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
   const diagBody = document.getElementById("testing-diag-body");
   const diagLinks = document.getElementById("testing-diag-links");
   const btnDiagSim = document.getElementById("btn-testing-sim-fix");
+  const btnDiagWa = document.getElementById("btn-testing-diag-wa");
   const failureGrid = document.getElementById("testing-failure-grid");
   const escalationGrid = document.getElementById("testing-escalation-grid");
   const authorityGrid = document.getElementById("testing-authority-grid");
@@ -568,6 +572,7 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
   const btnRefreshDraft = document.getElementById("btn-comp-refresh");
   const btnCopyDraft = document.getElementById("btn-comp-copy");
   const linkGmail = document.getElementById("btn-comp-gmail");
+  const linkWa = document.getElementById("btn-comp-wa");
   const linkMailto = document.getElementById("btn-comp-mailto");
 
   let activeSample = getCurrentSampleFallback();
@@ -833,25 +838,28 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
 
     if (diagLinks) diagLinks.textContent = "";
 
+    const lang = getLang();
+    const pack = I18N.testingGuide[lang] || I18N.testingGuide.en;
+    const tdsStr = evalRes.tds.toFixed(1);
+    const phStr = evalRes.ph.toFixed(2);
+    const turbStr = evalRes.turb.toFixed(2);
+
     if (evalRes.issues.length === 0) {
-      if (diagTitle) diagTitle.textContent = "Current Sample Passes BIS Screening";
+      if (diagTitle) diagTitle.textContent = pack.diagPassTitle;
       if (diagBody) {
-        diagBody.textContent =
-          `${siteLabel} (${srcLabel}) — TDS ${evalRes.tds.toFixed(1)} mg/L, pH ${evalRes.ph.toFixed(2)}, Turbidity ${evalRes.turb.toFixed(2)} NTU ` +
-          "are all within BIS IS 10500:2012 limits. Browse all 6 failure guides below for future reference.";
+        diagBody.textContent = pack.diagPassBody(siteLabel, srcLabel, tdsStr, phStr, turbStr);
       }
     } else {
       const count = evalRes.issues.length;
       if (diagTitle) {
-        diagTitle.textContent =
-          evalRes.tone === "unsafe"
-            ? `${count} Parameter(s) Outside Safe BIS IS 10500:2012 Limits`
-            : `${count} Parameter(s) Need Attention (BIS IS 10500:2012)`;
+        diagTitle.textContent = pack.diagWarnTitle(count, evalRes.tone === "unsafe");
       }
       if (diagBody) {
-        diagBody.textContent =
-          `Active sample ${siteLabel} (${srcLabel}): ${evalRes.issues.map((i) => i.param).join(" · ")}. ` +
-          "Select a flagged item below to jump straight to the matching remediation guide.";
+        diagBody.textContent = pack.diagWarnBody(
+          siteLabel,
+          srcLabel,
+          evalRes.issues.map((i) => i.param).join(" · ")
+        );
       }
       if (diagLinks) {
         const seen = new Set();
@@ -868,6 +876,13 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
           diagLinks.appendChild(btn);
         });
       }
+    }
+
+    if (btnDiagWa) {
+      const waText = evalRes.issues.length === 0
+        ? `HydroGuard B16 Water Update - ${siteLabel} (${srcLabel})\nTDS: ${tdsStr} mg/L | pH: ${phStr} | Turbidity: ${turbStr} NTU\nStatus: Passes BIS IS 10500:2012 screening.\nDetails: ${window.location.origin}/#/water-guide`
+        : `HydroGuard B16 Water Alert - ${siteLabel} (${srcLabel})\nTDS: ${tdsStr} mg/L | pH: ${phStr} | Turbidity: ${turbStr} NTU\nFlagged vs BIS IS 10500:2012: ${evalRes.issues.map((i) => i.param).join("; ")}\nRecommended Action: Please inspect filters/tank cleaning status promptly.\nGuide: ${window.location.origin}/#/testing-guide`;
+      btnDiagWa.setAttribute("href", buildWhatsAppUrl(waText));
     }
   }
 
@@ -950,6 +965,20 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
         "title",
         to ? `Open pre-filled draft to ${to} in Gmail Web` : "Open pre-filled draft in Gmail Web (enter recipient manually)"
       );
+    }
+    if (linkWa) {
+      const evalRes = evaluateActiveSample(activeSample);
+      const siteLabel = activeSample?.site_id || "PG Water Dispenser";
+      const waSummary = [
+        `HydroGuard B16 Water Notice - ${siteLabel}`,
+        `TDS: ${evalRes.tds.toFixed(1)} mg/L | pH: ${evalRes.ph.toFixed(2)} | Turbidity: ${evalRes.turb.toFixed(2)} NTU`,
+        evalRes.issues.length === 0
+          ? "Status: Within BIS IS 10500:2012 screening limits."
+          : `BIS Alert: ${evalRes.issues.map((i) => i.param).join("; ")}`,
+        `Action: Kindly review filter servicing / tank cleaning schedule.`,
+        `Details: ${window.location.origin}/#/testing-guide`,
+      ].join("\n");
+      linkWa.setAttribute("href", buildWhatsAppUrl(waSummary));
     }
     if (linkMailto) {
       const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -1045,11 +1074,98 @@ export function initTestingGuideUI({ onOpenEntryModal, onSimulateFix, toast } = 
     if (next) updateFromSample(next);
   });
 
+  function applyLanguage() {
+    const lang = getLang();
+    const pack = I18N.testingGuide[lang] || I18N.testingGuide.en;
+
+    const h1 = document.getElementById("title-testing-guide");
+    if (h1) h1.textContent = pack.title;
+    if (h1 && h1.nextElementSibling) h1.nextElementSibling.textContent = pack.subtitle;
+
+    if (jumpTabsWrap) {
+      jumpTabsWrap.querySelectorAll(".guide-tab").forEach((btn, idx) => {
+        if (pack.tabs[idx]) btn.textContent = pack.tabs[idx];
+      });
+    }
+
+    const labH = document.getElementById("heading-testing-lab");
+    if (labH) labH.textContent = pack.labTitle;
+    if (labH && labH.nextElementSibling) labH.nextElementSibling.textContent = pack.labSub;
+
+    const failH = document.getElementById("heading-testing-failures");
+    if (failH) failH.textContent = pack.failuresTitle;
+    if (failH && failH.nextElementSibling) failH.nextElementSibling.textContent = pack.failuresSub;
+
+    const authH = document.getElementById("heading-testing-auth");
+    if (authH) authH.textContent = pack.authTitle;
+    if (authH && authH.nextElementSibling) authH.nextElementSibling.textContent = pack.authSub;
+
+    if (btnDiagSim) btnDiagSim.textContent = pack.simFixBtn;
+    if (btnDiagWa) btnDiagWa.textContent = pack.waAlertBtn;
+
+    // 5-Step cards titles & concise summary on Kannada mode (full bullets restored on EN)
+    document.querySelectorAll("#testing-steps-grid .lab-step-card").forEach((card, idx) => {
+      const t = card.querySelector(".lab-step-title");
+      if (t && pack.stepTitles[idx]) t.textContent = pack.stepTitles[idx];
+      const list = card.querySelector(".lab-step-list");
+      if (!list) return;
+      if (lang === "kn" && pack.stepSummaries[idx]) {
+        list.textContent = "";
+        list.appendChild(el("li", { textContent: pack.stepSummaries[idx] }));
+      } else if (lang === "en" && LAB_STEPS[idx]) {
+        list.textContent = "";
+        LAB_STEPS[idx].bullets.forEach((b) => {
+          list.appendChild(el("li", {}, [el("strong", { textContent: b.lead }), el("span", { textContent: b.text })]));
+        });
+      }
+    });
+
+    // 6 Failure cards titles & concise summary on Kannada mode (full bullets restored on EN)
+    document.querySelectorAll("#testing-failure-grid .failure-card").forEach((card, idx) => {
+      const t = card.querySelector(".failure-card-title");
+      if (t && pack.failureTitles[idx]) t.textContent = pack.failureTitles[idx];
+      const list = card.querySelector(".failure-action-list");
+      if (!list) return;
+      if (lang === "kn" && pack.failureSummaries[idx]) {
+        list.textContent = "";
+        list.appendChild(el("li", { textContent: pack.failureSummaries[idx] }));
+      } else if (lang === "en" && FAILURE_SCENARIOS[idx]) {
+        list.textContent = "";
+        FAILURE_SCENARIOS[idx].actions.forEach((a) => list.appendChild(el("li", { textContent: a })));
+      }
+    });
+
+    // 4-Step escalation titles
+    document.querySelectorAll("#testing-escalation-grid .escalation-card").forEach((card, idx) => {
+      const t = card.querySelector(".escalation-title");
+      if (t && pack.escTitles[idx]) t.textContent = pack.escTitles[idx];
+    });
+
+    // Authority card contact key labels
+    const keyMap = { Helpline: pack.contactLabels.helpline, Email: pack.contactLabels.email, Office: pack.contactLabels.office, Portal: pack.contactLabels.portal };
+    document.querySelectorAll("#testing-authority-grid .auth-copy-btn").forEach((b) => {
+      if (!b.classList.contains("is-copied")) b.textContent = pack.contactLabels.copy;
+    });
+    document.querySelectorAll("#testing-authority-grid .auth-contact-row").forEach((row) => {
+      const k = row.querySelector(".auth-contact-key");
+      if (!k) return;
+      const orig = k.dataset.origKey || k.textContent;
+      k.dataset.origKey = orig;
+      if (keyMap[orig]) k.textContent = keyMap[orig];
+    });
+
+    // Force banner re-render in active language
+    lastDiagKey = "";
+    renderDiagnosticBanner(activeSample);
+  }
+
+  window.addEventListener("hydroguard:lang-changed", applyLanguage);
+
   // Initial render
   renderLabSteps();
   renderFailureCards();
   renderAuthorities();
-  renderDiagnosticBanner(activeSample);
+  applyLanguage();
   refreshComplaintDraft({ force: true });
 
   return {
